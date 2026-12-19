@@ -403,7 +403,7 @@ dialog.m::backdrop { background: rgba(0, 0, 0, .7); }
 dialog.m .mh { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); background: var(--bg0); }
 dialog.m .mh h3 { flex: 1; }
 dialog.m .mb { padding: 20px; display: grid; gap: 16px; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 160%); z-index: 90; padding: 12px 16px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line2); font-size: 14px; transition: transform .3s var(--ease); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, calc(100% + 32px)); z-index: 90; padding: 12px 16px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line2); font-size: 14px; transition: transform .3s var(--ease); }
 .toast.on { transform: translate(-50%, 0); }
 .foot { padding: 28px 32px; text-align: center; color: var(--dim); font: 13px var(--ui); background: var(--wine); border-top: 1px solid var(--wine-line); }
 .foot a { color: var(--muted); }
