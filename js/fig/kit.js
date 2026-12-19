@@ -120,8 +120,8 @@ function api(ctx, reg, thumb) {
     axes(ox, oy, w, h, o = {}) {
       g.arrow(ox - (o.left ?? 0), oy, ox + w, oy, { c: C.soft, w: 1, head: 7 });
       g.arrow(ox, oy + (o.neg ?? 0), ox, oy - h, { c: C.soft, w: 1, head: 7 });
-      if (o.x) g.tex(o.x, ox + w + 4, oy + (o.xdy ?? 12), { align: 'r', size: 14 });
-      if (o.y) g.tex(o.y, ox - 8, oy - h + 4, { align: 'r', size: 14 });
+      if (o.x) g.tex(o.x, ox + w + 3, oy + (o.xdy ?? 18), { align: 'r', size: 14 });
+      if (o.y) g.tex(o.y, ox - 13, oy - h + 4, { align: 'r', size: 14 });
     },
     // Sample fn on [a, b]; map(u, v) gives canvas coordinates.
     plot(fn, a, b, map, o = {}) { const N = o.n ?? 120, pts = []; for (let k = 0; k <= N; k++) { const u = a + (b - a) * k / N, v = fn(u); if (Number.isFinite(v)) pts.push(map(u, v)); } g.path(pts, { w: o.w ?? 1.6, c: o.c ?? C.ink, dash: o.dash }); },
@@ -154,7 +154,7 @@ export function mount(host, fig, o = {}) {
   if (ctl) host.querySelectorAll('.fc-l').forEach(s => { md(s, fig.controls[s.dataset.i].label); s.classList.remove('md'); });
   const reg = []; reg.hot = null; reg.px = 1; reg.fb = 1;
   const g = api(ctx, reg, !!o.thumb);
-  let S = fig.init?.(P) ?? {}, t = 0, run = !reduced.matches && !o.still, vis = false, raf = 0, last = 0, scale = 1, noteAt = 0, noteS = '', dead = false;
+  let S = fig.init?.(P) ?? {}, t = 0, run = !reduced.matches && !o.still, vis = false, raf = 0, last = 0, scale = 1, noteAt = -1000, noteS = '', dead = false;
   const period = () => fig.T?.(P) ?? 0;
   const restart = () => { t = 0; S = fig.init?.(P) ?? {}; if (!run) settle(); };
   // Without motion, show the figure's chosen still moment instead of the first frame.

@@ -25,7 +25,7 @@ function collision(cm){
 export const mom=[collision(false),figure('An impulse is the area under a force curve',[ctl('h','Peak force',1,8,.5,6,'N'),ctl('d','Duration',1,4,.25,3,'s')],(g,{h,d},s,t)=>{
   g.axes(70,244,432,204,{x:'t',y:'F'});const curve=u=>[70+100*d*u,244-23*h*sin(PI*u)];
   g.path([[70,244],...pts(70,u=>curve(u*t/d)),[70+100*t,244]],{close:true,fill:'#461b1c',c:'transparent'});
-  g.path(pts(70,curve));g.dot(...curve(t/d),4,C.red);g.tex('J',70+50*d,244-9*h);
+  g.path(pts(70,curve));g.dot(...curve(t/d),4,C.red);g.tex('J',70+50*d,244-12*h,{size:h<1.5?11:14});
 },({h,d})=>`For a half-sine pulse, $J=2F_{max}T/\\pi=${dec(2*h*d/PI)}\\,\\mathrm{N\\,s}$.`,p=>p.d)];
 export const cm=[collision(true),figure('Recoil from a compressed spring',[ratio],(g,{r},s,t)=>{
   const u=Math.min(t,1),dist=100+120*(1-cos(PI*u/2))+60*PI*Math.max(0,t-1);

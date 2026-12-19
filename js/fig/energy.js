@@ -54,7 +54,7 @@ const loop = {
     g.path(ramp, { w: 1.4 }); g.line(X(-a), Y(P.h), X(-a), YG, { w: 1.2 });
     g.circle(X(0), Y(1), KR, { w: 1.4 });
     g.line(X(0), Y(1), X(-1), Y(1), { c: C.dim, w: 1 }); g.dot(X(0), Y(1), 1.8, C.dim);
-    g.tex('R', X(-0.5), Y(1) - 10, { size: 14 });
+    g.tex('R', X(-0.5), Y(1) + 17, { size: 14 });
     // the least release height that clears the top
     const xm = P.h > 2.5 ? -a * Math.sqrt(2.5 / P.h) : -a;
     g.line(X(xm), Y(2.5), X(1.6), Y(2.5), { c: C.dim, w: 1, dash: [4, 4] });
@@ -70,9 +70,9 @@ const loop = {
       const q = at(T, S.s); bx = q.x; by = q.y; ox = -q.ty; oy = q.tx;
       const n = S.v * S.v * P.R / G + Math.cos(q.phi); // N / mg
       if (q.loop && Math.cos(q.phi) < 0 && n > 0.05) {
-        const px = X(bx) + ox * 7, py = Y(by) - oy * 7, L = n * 10;
+        const px = X(bx) + ox * 7, py = Y(by) - oy * 7, L = n * 6;
         g.arrow(px, py, px + ox * L, py - oy * L, { c: C.red, w: 1.5 });
-        g.tex('N', px + ox * (L + 10), py - oy * (L + 10), { c: C.red, size: 14 });
+        g.tex('N', px + ox * (L + 19), py - oy * (L + 19), { c: C.red, size: 14 });
       }
     }
     g.circle(X(bx) + ox * 7, Y(by) - oy * 7, 6.5, { fill: C.ink, c: 'none' });
@@ -104,11 +104,17 @@ const well = {
     const ye = UY(P.E), [a, b] = turn(P.E, S.x);
     for (const z of [a, b]) g.line(UX(z), ye, UX(z), UY(0), { c: C.dim, w: 1, dash: [3, 3] });
     g.line(UX(-1.75), ye, UX(1.75), ye, { c: C.soft, w: 1.2 });
-    g.tex('E', UX(-1.75) - 6, ye, { align: 'r', size: 14 });
+    g.tex('E', UX(-1.75) - 6, Math.abs(ye-UY(0)) < 15 ? UY(0)+18 : ye, { align: 'r', size: 14 });
     const px = UX(S.x), pu = UY(U(S.x));
-    if (ye < pu - 2) { g.line(px, pu, px, ye, { c: C.red, w: 2 }); g.tex('K', px + 6, (pu + ye) / 2, { c: C.red, size: 14, align: 'l' }); }
+    if (ye < pu - 2) { g.line(px, pu, px, ye, { c: C.red, w: 2 }); const labelY=(pu+ye)/2;
+      if(pu-ye>28 && Math.abs(labelY-UY(0))>14)g.tex('K',px+Math.sign(px-UX(0)||1)*10,labelY,{c:C.red,size:14,align:px<UX(0)?'r':'l'}); }
     const F = -dU(S.x) * 3;
-    if (Math.abs(F) > 6) { g.arrow(px, ye - 14, px + F, ye - 14, { w: 1.3 }); g.tex('F', px + F + Math.sign(F) * 6, ye - 15, { size: 14, align: F > 0 ? 'l' : 'r' }); }
+    if (Math.abs(F)>6) {
+      const y=Math.min(ye-20, UY(0)-20), tip=px+F;
+      g.arrow(px,y,tip,y,{w:1.3});
+      const right=Math.abs(tip-UX(0))<32 ? tip>=UX(0) : F>0;
+      g.tex('F',tip+(right?10:-10),y-16,{size:14,align:right?'l':'r'});
+    }
     g.circle(px, ye, 5, { fill: C.ink, c: 'none' });
     g.handle('E', UX(1.75), ye);
   },

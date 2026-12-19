@@ -40,14 +40,14 @@ const incline = {
     const cx = top[0] + d * c + n[0] * bh / 2, cy = top[1] + d * s + n[1] * bh / 2, kN = MG / (MB * G);
     const N = MB * G * c, f = k.slide ? P.mu * N : MB * G * s;
     g.arrow(cx, cy, cx + n[0] * N * kN, cy + n[1] * N * kN, { w: 1.4 });
-    g.tex('N', cx + n[0] * (N * kN + 11), cy + n[1] * (N * kN + 11));
+    g.tex('N', cx + n[0] * (N * kN + 18), cy + n[1] * (N * kN + 18));
     g.arrow(cx, cy, cx, cy + MG, { w: 1.4 });
-    g.tex('mg', cx - 7, cy + MG * 0.8, { align: 'r' });
+    g.tex('mg', cx - 13, cy + MG * 0.75, { align: 'r' });
     // friction acts on the up-slope face, pointing up the slope
     const fx = cx - (bw / 2) * c, fy = cy - (bw / 2) * s, fl = f * kN;
     if (fl > 3) {
       g.arrow(fx, fy, fx - fl * c, fy - fl * s, { c: C.red, w: 1.5 });
-      g.tex('f', fx - fl * c + n[0] * 12, fy - fl * s + n[1] * 12, { c: C.red });
+      g.tex('f', fx - (fl + 19) * c, fy - (fl + 19) * s, { c: C.red });
     }
     g.handle('top', top[0], top[1]);
   },
@@ -85,16 +85,16 @@ const atwood = {
       g.line(x, 60, x, y - s / 2, { w: 1.2 });
       g.block(x, y, s, s, lab, { size: 14 });
       g.arrow(ax, y, ax, y - A.T * kF, { c: C.red, w: 1.5 });
-      g.tex('T', ax + side * -4, y - A.T * kF - 9, { c: C.red, align: al });
+      g.tex('T', ax + side * 10, y - A.T * kF - 6, { c: C.red, align: al });
       g.arrow(ax, y, ax, y + m * G * kF, { w: 1.4 });
-      g.tex(`${lab}g`, ax + side * -4, y + m * G * kF + 10, { align: al });
+      g.tex(`${lab}g`, ax + side * 10, y + m * G * kF + 6, { align: al });
     });
     g.pulley(280, 60, 32);
   },
   note: P => {
     const A = atw(P), lo = Math.min(P.m1, P.m2) * G, hi = Math.max(P.m1, P.m2) * G;
     return Math.abs(A.a) < 1e-9 ? `Balanced: no acceleration, and $T = mg = ${f1(A.T)}$ N on each side.`
-      : `$a = \\dfrac{m_1 - m_2}{m_1 + m_2}\\,g = ${f2(Math.abs(A.a))}$ m/s². The tension $T = ${f1(A.T)}$ N lies between the weights ${f1(lo)} N and ${f1(hi)} N: the falling mass is not held up by its full weight.`;
+      : `$a = \\dfrac{m_1 - m_2}{m_1 + m_2}\\,g = ${f2(A.a)}$ m/s². Positive is downward for $m_1$. The tension $T = ${f1(A.T)}$ N lies between the weights ${f1(lo)} N and ${f1(hi)} N: the falling mass is not held up by its full weight.`;
   },
 };
 

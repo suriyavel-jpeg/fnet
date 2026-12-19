@@ -8,7 +8,7 @@ const semi = e => B1 / Math.sqrt(1 - e * e);
 const anomaly = (M, e) => { let E = M + e * Math.sin(M); for (let i = 0; i < 6; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; };
 const kepler = {
   title: 'Equal areas in equal times',
-  w: 560, h: 300, still: 4.2,
+  w: 560, h: 330, still: 4.2,
   controls: [{ k: 'e', label: 'Eccentricity $e$', min: 0, max: 0.8, step: 0.01, v: 0.6, unit: '' }],
   T: () => TK,
   draw(g, P, S, t) {
@@ -23,7 +23,7 @@ const kepler = {
     const ring = []; for (let j = 0; j <= 120; j++) ring.push([CX + a * Math.cos(TAU * j / 120), CY - B1 * Math.sin(TAU * j / 120)]);
     g.path(ring, { w: 1.4 });
     // r_p and r_a along the major axis, below the orbit
-    const yd = CY + B1 + 24;
+    const yd = CY + B1 + 54;
     for (const x of [CX - a, fx, CX + a]) g.line(x, x === fx ? CY + 10 : CY, x, yd + 5, { c: C.faint, w: 1, dash: [2, 3] });
     g.dim(fx, yd, CX + a, yd, 'r_p'); g.dim(CX - a, yd, fx, yd, 'r_a');
     g.circle(fx, CY, 7, { fill: C.fill2, w: 1.3 });
@@ -32,7 +32,7 @@ const kepler = {
     const vx = -a * Math.sin(E) * w * s, vy = -B1 * Math.cos(E) * w * s;
     g.arrow(x, y, x + vx, y + vy, { w: 1.3 });
     const nx = Math.cos(E) / a, ny = -Math.sin(E) / B1, nl = Math.hypot(nx, ny);
-    g.tex('v', x + vx + 12 * nx / nl, y + vy + 12 * ny / nl, { size: 14 });
+    g.tex('v', x + vx + 18 * nx / nl, y + vy + 18 * ny / nl, { size: 14 });
     g.circle(x, y, 4.5, { fill: C.ink, c: 'none' });
     g.handle('p', CX + a, CY);
   },
@@ -54,7 +54,9 @@ const circ = {
     g.circle(OX, OY, KR, { fill: C.fill2, w: 1.3 });
     const ex = OX + P.r * KR * Math.cos(RA), ey = OY + P.r * KR * Math.sin(RA);
     g.line(OX, OY, ex, ey, { c: C.dim, w: 1 });
-    g.tex('r', ex + 11 * Math.cos(RA) + 4, ey + 11 * Math.sin(RA), { size: 14 });
+    // Keep the radius label outside both satellites' swept velocity vectors.
+    const labelR=Math.max(P.r * KR + 19, 60);
+    g.tex('r',OX+labelR*Math.cos(RA),OY+labelR*Math.sin(RA),{size:14});
     // each satellite laps at its true rate relative to the other: omega goes as r^(-3/2)
     const sat = (r, c, w) => {
       const ph = WLO * (RLO / r) ** 1.5 * t + (r === RLO ? 0 : 2), x = OX + r * KR * Math.cos(ph), y = OY - r * KR * Math.sin(ph), L = KV * VR / Math.sqrt(r);
@@ -65,7 +67,7 @@ const circ = {
     g.handle('r', ex, ey);
     // speed against radius
     const X = r => GX + r * GW, Y = v => GY - v * GV;
-    g.axes(GX, GY, 222, 214, { x: 'r/R', y: 'v\\text{ (km/s)}' });
+    g.axes(GX, GY, 222, 214, { x: 'r/R', xdy:30, y: 'v\\text{ (km/s)}' });
     for (let r = 1; r <= 6; r++) { g.line(X(r), GY, X(r), GY + 4, { c: C.soft, w: 1 }); g.text(String(r), X(r), GY + 13, { size: 11, c: C.dim }); }
     for (let v = 2; v <= 8; v += 2) { g.line(GX - 4, Y(v), GX, Y(v), { c: C.soft, w: 1 }); g.text(String(v), GX - 8, Y(v), { size: 11, c: C.dim, align: 'r' }); }
     g.plot(r => VR / Math.sqrt(r), 1, 7, (r, v) => [X(r), Y(v)]);

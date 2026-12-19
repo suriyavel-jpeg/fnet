@@ -7,7 +7,7 @@ const launch = P => { const vx = P.v * Math.cos(P.th * deg), vy = P.v * Math.sin
 const KV = 2.6; // px per m/s for velocity arrows
 const projectile = {
   title: 'A projectile launched from a ledge',
-  w: 560, h: 320, still: 1,
+  w: 560, h: 350, still: 1,
   controls: [
     { k: 'v', label: 'Launch speed $v_0$', min: 5, max: 30, step: 0.5, v: 16, unit: 'm/s' },
     { k: 'th', label: 'Angle $\\theta$', min: 5, max: 85, step: 1, v: 40, unit: '°' },
@@ -16,7 +16,7 @@ const projectile = {
   T: P => launch(P).tf,
   view(P) {
     // Fit the whole flight in the box at any setting: same scale both ways, so the shape is true.
-    const L = launch(P), gy = 272, x0 = 64, k = Math.min((560 - x0 - Math.max(40,L.vx*KV+10)) / Math.max(L.R, 1), (gy - 40) / Math.max(L.H, 1));
+    const L = launch(P), gy = 272, x0 = 64, k = Math.min((560 - x0 - Math.max(40,L.vx*KV+10)) / Math.max(L.R, 1), (gy - Math.max(42,L.vy*KV+26)) / Math.max(L.H, 1));
     return { L, k, gy, x0, X: x => x0 + x * k, Y: y => gy - y * k };
   },
   draw(g, P, S, t) {
@@ -27,10 +27,12 @@ const projectile = {
     // equal-time ticks: horizontal spacing is even, vertical is not
     for (let i = 1; i < 6; i++) { const u = L.tf * i / 6; g.dot(X(L.vx * u), Y(P.h + L.vy * u - G * u * u / 2), 1.6, C.dim); }
     const ex = X(0) + L.vx * KV, ey = Y(P.h) - L.vy * KV;
-    g.angle(X(0), Y(P.h), 26, 0, P.th * deg, '\\theta', { gap: 9 });
+    // Reserve the launch annotations while the projectile is near the ledge.
+    const clear = L.vx*t*k > 90 || Math.abs(Y(P.h)-Y(P.h+L.vy*t-G*t*t/2))>100;
+    g.angle(X(0), Y(P.h), 24, 0, P.th * deg, P.th>=40 && (t<.01||clear)?'\\theta':'', { gap: 20 });
     g.line(X(0), Y(P.h), X(0) + 34, Y(P.h), { c: C.dim, w: 1, dash: [3, 3] });
     g.arrow(X(0), Y(P.h), ex, ey, { c: C.soft, w: 1.2 });
-    g.tex('v_0', ex + 12, ey - 8);
+    g.tex('v_0', X(0)-12, Y(P.h)-22, {align:'r'});
     const x = L.vx * t, y = P.h + L.vy * t - G * t * t / 2, vy = L.vy - G * t;
     const bx = X(x), by = Y(Math.max(y, 0));
     // the ball's own arrows only once it has left the launch point, so they never pile up on v0
@@ -38,10 +40,11 @@ const projectile = {
       const kv=Math.min(KV,(310-by)/Math.max(.1,-vy),(by-12)/Math.max(.1,vy));
       g.arrow(bx, by, bx + L.vx * kv, by - vy * kv, { w: 1.5 });
       g.arrow(bx, by, bx, by + 26, { c: C.red, w: 1.5, head: 8 });
-      g.tex('g', bx + 9, by + 22, { c: C.red, size: 14 });
+      if(bx>ex+36 || by>Y(P.h)+16 || by<ey-43)
+        g.tex('g', bx - 15, by + 17, { c: C.red, size: 14, align:'r' });
     }
     g.circle(bx, by, 5.5, { fill: C.ink, c: 'none' });
-    g.dim(X(0), gy + 22, X(L.R), gy + 22, `R = ${f1(L.R)}\\text{ m}`);
+    g.dim(X(0), gy + 56, X(L.R), gy + 56, `R = ${f1(L.R)}\\text{ m}`);
     if (P.h > 0) g.dim(x0 - 40, Y(P.h), x0 - 40, gy, 'h', { dx: -10 });
     g.handle('v0', ex, ey);
   },
@@ -89,7 +92,7 @@ const graphs = {
 };
 
 // 3. Monkey and hunter: aimed straight at the monkey, the dart hits it at any speed (if it gets there before the ground).
-const K3 = 10.5, GX = 46, GY = 292;
+const K3 = 9.6, GX = 46, GY = 292;
 const hunt = P => {
   const a = Math.atan2(P.H, P.d), th = P.d / (P.v * Math.cos(a)), tg = Math.sqrt(2 * P.H / G);
   return { a, th, tg, hit: th < tg, end: Math.min(th, tg) };
@@ -116,7 +119,7 @@ const monkey = {
       g.circle(ghost[0], ghost[1], 3, { c: C.dim, w: 1 });
       g.line(ghost[0], ghost[1], dart[0], dart[1], { c: C.red, w: 1.2 });
       g.line(X(P.d), Y(P.H), mk[0], mk[1], { c: C.red, w: 1.2 });
-      g.tex('\\tfrac12gt^2', X(P.d) + 14, (Y(P.H) + mk[1]) / 2, { c: C.red, size: 13, align: 'l' });
+      if(drop*K3>32)g.tex('gt^2/2', X(P.d) + 13, (Y(P.H) + mk[1]) / 2, { c: C.red, size: 13, align: 'l' });
     }
     g.block(mk[0], mk[1] + 8, 16, 16, '', { fill: C.fill2 });
     g.tex('M', mk[0] + 18, mk[1] + 8, { size: 13, align: 'l' });

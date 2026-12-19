@@ -31,16 +31,16 @@ const slope = {
     // a long arc on a shallow slope, so θ fits inside the wedge
     const ra = clamp(30 / Math.tan(th), 36, 200), rl = ra + 12;
     g.angle(xr, gy, ra, Math.PI - th, Math.PI);
-    g.tex('\\theta', xr - rl * Math.cos(th / 2), gy - rl * Math.sin(th / 2), { size: 14 });
+    if (th > 10 * deg) g.tex('\\theta', xr - rl * Math.cos(th / 2), gy - rl * Math.sin(th / 2), { size: 14 });
     const R = 26, s0 = R + 10, s1 = Lp - R - 8, sp = s0 + (s1 - s0) * Math.min(1, r.a * t * t / 2 / RUN);
     const px = xl + sp * c, py = gy - H + sp * s, cx = px + R * s, cy = py - R * c;
     body(g, cx, cy, R, sp / R, P.k > 0.5 ? Math.min(R * Math.sqrt(2 * P.k - 1), R - 3) : 0, P.k < 0.5 ? R * (1 - 5 * (0.5 - P.k)) : 0);
     // 60 px stands for Mg sinθ: the acceleration gets 1/(1+k) of it, friction k/(1+k)
     const la = 60 / (1 + P.k), lf = 60 - la;
     g.arrow(cx, cy, cx + la * c, cy + la * s, { w: 1.5 });
-    g.tex('a', cx + (la + 4) * c + 12 * s, cy + (la + 4) * s - 12 * c, { size: 14 });
+    g.tex('a', cx + (la + 10) * c + 12 * s, cy + (la + 10) * s - 12 * c, { size: 14 });
     g.arrow(px, py, px - lf * c, py - lf * s, { c: C.red, w: 1.6 });
-    g.tex('f', px - (lf - 6) * c - 13 * s, py - (lf - 6) * s + 13 * c, { c: C.red, size: 14 });
+    g.tex('f', px - (lf + 22) * c + 13 * s, py - (lf + 22) * s - 13 * c, { c: C.red, size: 14 });
   },
   note: P => {
     const r = roll(P), nm = { 0.4: ' (a solid sphere)', 0.5: ' (a solid cylinder)', 1: ' (a hoop)' }[P.k] ?? '';
@@ -95,7 +95,7 @@ const hinged = {
     g.path(ends, { close: true, fill: C.fill2, w: 1.3 });
     g.circle(PX, PY, 3.5, { fill: C.bg, w: 1.3 });
     g.arrow(mx, my, mx, my + 40, { w: 1.4 });
-    g.tex('Mg', mx - 8, my + 34, { size: 14, align: 'r' });
+    g.tex('Mg', mx - 14, my + 34, { size: 14, align: 'r' });
     g.circle(bx, by0 + G * t * t / 2 * k, 6, { fill: C.ink, c: 'none' });
     g.handle('tip', PX + e[0] * Lp, PY + e[1] * Lp);
   },
@@ -136,8 +136,8 @@ const skater = {
     g.axes(ox, oy, W + 16, 206, { x: 't', y: '\\omega' });
     g.plot(u => spin(P, u).w, 0, LOOP, (u, v) => [ox + u / LOOP * W, oy - v * ys], { c: C.red, n: 160 });
     g.dot(ox + t / LOOP * W, oy - sp.w * ys, 3.5, C.red);
-    g.tex('\\omega_1', ox - 8, oy - P.w * ys, { align: 'r', size: 13 });
-    g.tex('\\omega_2', ox - 8, oy - sp.L / sp.I2 * ys, { align: 'r', size: 13 });
+    g.tex('\\omega_1', ox - 12, oy - P.w * ys, { align: 'r', size: 13 });
+    g.tex('\\omega_2', ox - 12, oy - sp.L / sp.I2 * ys, { align: 'r', size: 13 });
   },
   note: P => {
     const s = spin(P, 0), w2 = s.L / s.I2;
