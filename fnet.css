@@ -546,3 +546,8 @@ body.cursor-on dialog button,body.cursor-on dialog summary,body.cursor-on dialog
   .paperline .btn{margin-left:0}
   .top{padding-top:env(safe-area-inset-top)}
 }
+.paperStatus{display:grid;gap:14px;justify-items:center;align-self:center;font:16px var(--ui);color:var(--muted);padding:22px 4px;text-align:center}
+.paperSource{color:var(--text, #eee);text-decoration:underline;text-decoration-color:#b34a4a;text-underline-offset:5px}
+.paperSource:hover{color:#ff7777}
+.paperline select{max-width:100%}
+@media(max-width:600px){.paperline h3{flex-basis:100%}.paperline select{min-width:0;font-size:16px}.paperline #full{margin-right:auto}}
