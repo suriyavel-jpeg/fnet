@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+node_modules/
+__pycache__/
+*.pyc
+*.zip
+*.bundle
+.env*
+fnet-progress*.json
+fnet.html
+/exams/
+/web-dist/
