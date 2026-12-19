@@ -538,3 +538,24 @@ body.cursor-on dialog button,body.cursor-on dialog summary,body.cursor-on dialog
 .paperSource:hover{color:#ff7777}
 .paperline select{max-width:100%}
 @media(max-width:600px){.paperline h3{flex-basis:100%}.paperline select{min-width:0;font-size:16px}.paperline #full{margin-right:auto}}
+
+/* Question detail viewer */
+canvas[role=button] { cursor: zoom-in; }
+html:has(.questionZoom[open]) { overflow: hidden; }
+dialog.questionZoom {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  border: 0; margin: 0; padding: 0; color: var(--ink); background: var(--bg0);
+}
+.questionZoom[open] { display: grid; grid-template-rows: auto minmax(0,1fr); }
+.zoomBar {
+  display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line2);
+  padding: 4px clamp(10px, 2vw, 32px); font: 15px var(--ui); background: var(--bg);
+}
+.zoomBar span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.zoomBar button { min-width: 40px; min-height: 44px; font-size: 23px; }
+.zoomBar .btn.sm { min-height: 44px; font-size: 15px; }
+.zoomBar button:hover { color: var(--purple-t); }
+.zoomBar button:disabled { opacity: .4; }
+.zoomPane { display: flex; overflow: auto; overscroll-behavior: contain; }
+.zoomPane canvas { margin: auto; flex: none; height: auto; align-self: flex-start; }
+body.cursor-on dialog.questionZoom canvas,.zoomPane canvas { cursor: zoom-out !important; }

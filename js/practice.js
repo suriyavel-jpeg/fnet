@@ -67,8 +67,16 @@ export function drill(filter, n = 10) {
   if (!ready.length) { toast('No explained questions here yet.'); location.hash = '#practice'; return; }
   start(order(ready).slice(0, n).map(q => q.id));
 }
+// Prefer different questions. If the filters leave too few, reuse only what
+// we need and put the question currently on screen last.
+function freshSet(qs, n) {
+  const previous = new Set(sess?.ids);
+  const tier = q => !previous.has(q.id) ? 0 : q.id === cur() ? 2 : 1;
+  return order(qs).sort((a,b) => tier(a) - tier(b)).slice(0,n).map(q => q.id);
+}
 export function start(ids, overrides={}) {
-  if(sess && !sess.finished){
+  // Start practice replaces the ungraded draft. Only Finish scores blanks.
+  if(sess && !sess.finished && !overrides.fresh){
     if(!confirm('Finish the current session before starting another? Blank answers will be recorded as skipped.'))return;
     finish();
   }
@@ -79,7 +87,7 @@ export function start(ids, overrides={}) {
   sess.awaitingFirst=true;
   inFocus=true; snapshot();
   if (location.hash.startsWith('#practice-')) history.replaceState(null,'','#practice');
-  if (location.hash !== '#practice') location.hash = '#practice'; else render();
+  if (location.hash !== '#practice') location.hash = '#practice'; else {render();scrollTo(0,0);}
 }
 export function render() {
   if (inFocus && sess && !sess.finished) renderQ();
@@ -164,7 +172,7 @@ function renderSetup() {
     if(!$('#cn').reportValidity())return;
     const qs=pool();
     if(qs.length<c.n){$('#notice').textContent='Include more years or topics, or request fewer problems.';return;}
-    start(order(qs).slice(0,c.n).map(q=>q.id));
+    start(freshSet(qs,c.n), {fresh:true});
   };
   $('#cn').onkeydown=e=>{if(e.key==='Enter')$('#go').click();};
   $('#whichQ').onchange=()=>{ $('#full').textContent=$('#whichQ').value?'Open question':'Begin exam'; };
@@ -281,7 +289,7 @@ function go(i) {
 }
 function finish() {
   if(!sess||sess.finished)return;
-  if(inFocus){bank();saveSketch();}
+  if(inFocus){bank();saveSketch();lib.closeZoom();}
   const show=inFocus;inFocus=false; delete S.active;
   for (const id of sess.ids) if (!sess.done[id]) {
     const q = DB.byId[id], ch = sess.ans[id] || null;
@@ -372,7 +380,7 @@ export function lazyThumbs(root) {
     const cv = e.target, q = DB.byId[cv.dataset.q];
     if (!q)return;
     if (!lib.have.has(q.e)) { cv.replaceWith(Object.assign(document.createElement('span'), { className: 'pool', textContent: label(q) })); return; }
-    lib.crop(q, 1.2).then(src => { cv.width = src.width; cv.height = Math.min(src.height, Math.round(src.width * 0.56)); cv.getContext('2d').drawImage(src, 0, 0); if (conf().ink) cv.style.filter = 'invert(.9) hue-rotate(180deg)'; }).catch(() => {});
+    lib.crop(q, 1.2).then(src => { cv.width = src.width; cv.height = Math.min(src.height, Math.round(src.width * 0.56)); cv.getContext('2d').drawImage(src, 0, 0); if (conf().ink) cv.style.filter = 'invert(.9) hue-rotate(180deg)'; lib.enableZoom(cv,q,src); }).catch(() => {});
   }), { rootMargin: '200px' });
   root.querySelectorAll('canvas[data-q]').forEach(c => io.observe(c));
 }
@@ -447,7 +455,7 @@ setInterval(tick,250);
 
 // ---------- keyboard ----------
 document.addEventListener('keydown', e => {
-  if (!inFocus || !sess || sess.finished || !$('#v-practice').classList.contains('on') || $('#dlg').open) return;
+  if (!inFocus || !sess || sess.finished || !$('#v-practice').classList.contains('on') || $('dialog[open]')) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
   const k = e.key.toLowerCase();
   let i = '12345'.indexOf(k); if (i < 0 && k.length === 1) i = 'abcde'.indexOf(k);

@@ -54,7 +54,7 @@ export async function show(q, target, scale = 2.4) {
 
 // Display a single question, with a direct official page link if the network fails.
 export async function question(q,box,factor=1.3) {
-  const name=DB.exam[q.e].label, title=`${name} F=ma · Question ${q.n}`;
+  const name=DB.exam[q.e].label;
   const pages=[...new Set(q.r.map(r=>r[0]+1))];
   const link=document.createElement('a');
   link.href=DB.exam[q.e].url+'#page='+pages[0];link.target='_blank';link.rel='noopener noreferrer';
@@ -69,7 +69,7 @@ export async function question(q,box,factor=1.3) {
     const src=await crop(q);
     if(!msg.isConnected)return;
     const cv=document.createElement('canvas');
-    cv.setAttribute('role','img');cv.setAttribute('aria-label',title);
+    enableZoom(cv,q);
     cv.width=src.width;cv.height=src.height;
     cv.getContext('2d').drawImage(src,0,0);
     cv.style.width=Math.min(src.width/2.4*factor,box.clientWidth||800)+'px';
@@ -80,4 +80,100 @@ export async function question(q,box,factor=1.3) {
     retry.type='button';retry.className='btn sm';retry.textContent='Try again';
     retry.onclick=()=>question(q,box,factor);msg.append(retry);
   }
+}
+
+// Use a separate modal so the review and the question beneath it stay intact.
+export function closeZoom() {
+  document.querySelector('.questionZoom[open]')?.close();
+}
+addEventListener('hashchange',closeZoom);
+export function enableZoom(cv,q,whole=cv) {
+  const title=DB.exam[q.e].label+' F=ma · Question '+q.n;
+  cv.tabIndex=0;
+  cv.setAttribute('role','button');
+  cv.setAttribute('aria-label','Enlarge '+title);
+  cv.setAttribute('aria-haspopup','dialog');
+  cv.title='Enlarge question';
+  cv.onclick=e=>openZoom(cv,q,title,e,whole);
+  cv.onkeydown=e=>{
+    if(e.key!=='Enter' && e.key!==' ')return;
+    e.preventDefault();e.stopPropagation();cv.click();
+  };
+}
+function openZoom(source,q,title,event,whole) {
+  const dlg=document.createElement('dialog');
+  dlg.className='questionZoom';
+  dlg.setAttribute('aria-label',title);
+  dlg.innerHTML=`<div class="zoomBar">
+    <span></span>
+    <button type="button" aria-label="Zoom out">−</button>
+    <button type="button" class="btn sm" aria-label="Fit question to screen">Fit</button>
+    <button type="button" aria-label="Zoom in">+</button>
+    <button type="button" class="btn sm" autofocus>Close</button>
+  </div><div class="zoomPane" tabindex="0"><canvas></canvas></div>`;
+  dlg.querySelector('span').textContent=title;
+  const [minus,fit,plus,close]=dlg.querySelectorAll('button');
+  const pane=dlg.querySelector('.zoomPane'), cv=pane.firstElementChild;
+  cv.setAttribute('role','img'); cv.setAttribute('aria-label',title);
+  cv.style.filter=getComputedStyle(source).filter;
+  function draw(img){
+    cv.width=img.width;cv.height=img.height;
+    cv.getContext('2d').drawImage(img,0,0);
+  }
+  draw(whole);
+  const r=source.getBoundingClientRect();
+  document.body.append(dlg);
+  if(event.detail)source.blur();
+  dlg.showModal();
+  // Keep the tapped detail in view, including on narrow phones.
+  function resize(width,x,y){
+    const old=cv.getBoundingClientRect(), view=pane.getBoundingClientRect();
+    x ??= (view.left+pane.clientWidth/2-old.left)/old.width;
+    y ??= (view.top+pane.clientHeight/2-old.top)/old.height;
+    const min=Math.min(pane.clientWidth,pane.clientHeight*cv.width/cv.height);
+    const max=Math.max(min,3200);
+    const w=Math.min(max,Math.max(min,width));
+    cv.style.width=w+'px';
+    pane.scrollLeft=x*w-pane.clientWidth/2;
+    pane.scrollTop=y*cv.offsetHeight-pane.clientHeight/2;
+    minus.disabled=w<=min;plus.disabled=w>=max;
+  }
+  const zoom=f=>resize(cv.getBoundingClientRect().width*f);
+  minus.onclick=()=>zoom(1/1.35);
+  plus.onclick=()=>zoom(1.35);
+  fit.onclick=()=>resize(0);
+  close.onclick=()=>dlg.close();
+  // Touch uses native scrolling. Mouse users can drag the paper to pan.
+  let drag, moved=false;
+  pane.onpointerdown=e=>{
+    moved=false;
+    if(e.pointerType!=='mouse'||e.button!==0||e.target!==cv)return;
+    drag={x:e.clientX,y:e.clientY,left:pane.scrollLeft,top:pane.scrollTop};
+    cv.setPointerCapture(e.pointerId);
+  };
+  pane.onpointermove=e=>{
+    if(!drag)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+    if(moved){pane.scrollLeft=drag.left-dx;pane.scrollTop=drag.top-dy;}
+  };
+  pane.onlostpointercapture=pane.onpointerup=pane.onpointercancel=()=>{drag=null;};
+  pane.onclick=()=>{if(!moved)dlg.close();};
+  dlg.onkeydown=e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.key==='+'||e.key==='=')zoom(1.35);
+    if(e.key==='-')zoom(1/1.35);
+    if(e.key==='0')resize(0);
+    if(e.key.startsWith('Arrow'))pane.focus({preventScroll:true});
+  };
+  dlg.onclose=()=>dlg.remove();
+  const point=event.detail && whole===source;
+  const x=point ? (event.clientX-r.left)/r.width : 0;
+  const y=point ? (event.clientY-r.top)/r.height : 0;
+  // A central tap starts at the left margin. Tapping a detail on the
+  // right, or low on a tall page, brings that part into view instead.
+  resize(Math.max(r.width*1.8,Math.min(1350,pane.clientWidth)),
+    x>0.55 ? x : 0, y>0.55 ? y : 0);
+  // Paint the existing crop immediately, then sharpen it from the cached PDF.
+  crop(q,4).then(img=>{if(dlg.open)draw(img);}).catch(()=>{});
 }
