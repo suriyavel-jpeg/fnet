@@ -119,11 +119,9 @@ kbd { display: inline-block; min-width: 20px; padding: 2px 6px; border-radius: 4
 /* ---------- home: a title page and a table of contents ---------- */
 .toc h2 { padding-bottom: 12px; margin-bottom: 8px; border-bottom: 2px solid var(--red); }
 .toc ol { list-style: none; margin: 0 0 32px; padding: 0; }
-.toc li a { display: grid; grid-template-columns: 36px auto minmax(24px, 1fr) auto; align-items: baseline; gap: 8px; padding: 8px 0; color: var(--ink); text-decoration: none; }
-.toc li a .n { font: 700 16px var(--ui); color: var(--red-t); }
-.toc li a .lead { border-bottom: 1px dotted var(--faint, #4a4743); transform: translateY(-5px); }
-.toc li a .q { font: 14px var(--mono); color: var(--dim); }
-.toc li a:hover { color: var(--purple-t); }
+.toc li { display: grid; grid-template-columns: 36px auto minmax(24px, 1fr) auto; align-items: baseline; gap: 8px; padding: 8px 0; color: var(--ink); text-decoration: none; }
+.toc li .n { font: 700 16px var(--ui); color: var(--red-t); }
+.toc li .lead { border-bottom: 1px dotted var(--faint, #4a4743); transform: translateY(-5px); }
 .toc li.part { padding: 20px 0 4px; font: 700 14px var(--ui); color: var(--dim); }
 .cta { display: flex; gap: 12px; flex-wrap: wrap; }
 
@@ -415,8 +413,7 @@ dialog.m .mb { padding: 20px; display: grid; gap: 16px; }
 /* Syllabus and chapter index */
 [hidden] {display:none!important}
 .top{background:rgba(11,11,11,.97);border-color:var(--line2)}
-.toc li a{padding:clamp(3px,.55vh,8px) 0}
-.toc li a:hover .lead{border-color:var(--purple-t)}
+.toc li{padding:clamp(3px,.55vh,8px) 0}
 .toc h2,.group-h{font:bold 25px var(--serif);border-bottom:1px solid #9c302e;padding-bottom:12px}
 .toc ol{margin-bottom:0}
 #deadline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--line2);margin-bottom:28px;padding-bottom:20px}
@@ -470,7 +467,7 @@ body.cursor-on dialog button,body.cursor-on dialog summary,body.cursor-on dialog
 @media(max-width:1110px){.directory .mods{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:850px){
  #deadline{order:-1;margin-bottom:0}
- .toc li a{padding:5px 0}
+ .toc li{padding:5px 0}
  .directory .mods{gap:16px}
 }
 @media(max-width:550px){
@@ -500,14 +497,8 @@ body.cursor-on dialog button,body.cursor-on dialog summary,body.cursor-on dialog
 .toc h1{font:700 clamp(30px,2.6vw,44px)/1.2 var(--serif);margin:0 0 24px}
 #homeToc{display:grid;grid-template-columns:1fr 1fr;gap:clamp(48px,7vw,120px)}
 #homeToc h2{font:700 19px/1.35 var(--ui);color:var(--muted);padding-bottom:11px;margin:0 0 8px}
-#homeToc li a{font-size:clamp(18px,1.52vw,24px);grid-template-columns:34px auto minmax(18px,1fr);padding:clamp(4px,.78vh,10px) 0}
-#homeToc li a .n{font-size:.9em}
-#homeToc li a:hover .lead{border-color:var(--purple-t)}
-.topicChoice{max-width:840px;margin:clamp(30px,12vh,150px) auto}
-.topicChoice h1{font:700 clamp(30px,4vw,58px)/1.2 var(--serif);padding:0 0 24px;border-bottom:1px solid #9c302e}
-.topicChoice nav{display:flex;gap:56px;font-size:clamp(24px,2.4vw,36px);padding-top:24px}
-.topicChoice a{text-underline-offset:7px;text-decoration-thickness:1px;text-decoration-color:var(--red-t)}
-.topicChoice a:hover{text-decoration-color:var(--purple-t)}
+#homeToc li{font-size:clamp(18px,1.52vw,24px);grid-template-columns:34px auto minmax(18px,1fr);padding:clamp(4px,.78vh,10px) 0}
+#homeToc li .n{font-size:.9em}
 #technique{color:var(--ink);border-bottom:1px solid var(--red);padding-bottom:8px}
 @media(max-width:850px){
  #homeToc{grid-template-columns:1fr;gap:32px}
@@ -517,7 +508,7 @@ body.cursor-on dialog button,body.cursor-on dialog summary,body.cursor-on dialog
 @media(max-width:620px){
  #deadline{flex-direction:column;align-items:start;gap:18px}
  #remain{font-size:clamp(32px,10vw,50px)}
- #homeToc li a{grid-template-columns:26px auto minmax(12px,1fr)}
+ #homeToc li{grid-template-columns:26px auto minmax(12px,1fr)}
  #homeToc h2{font-size:17px}
 }
 .paperLibrary{padding:16px 0;margin:0 0 24px;border-block:1px solid var(--line2)}
