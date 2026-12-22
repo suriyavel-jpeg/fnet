@@ -2,7 +2,30 @@
 const KEY = 'fnet.v1';
 const blank = () => ({ attempts: [], saved: {}, notes: {}, sessions: [], cfg: null });
 export const S = (() => { try { return { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return blank(); } })();
-export const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('Local storage unavailable. Export progress from Stats before closing.') } };
+// A pagehide save or another open tab must not restore a cleared session.
+let resetting=false;
+export const save = () => {
+  if(resetting)return;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch { toast('Local storage unavailable. Export progress from Stats before closing.'); }
+};
+export function resetProgress(){
+  const next={...blank(),cfg:S.cfg,startAt:S.startAt,resetAt:Date.now()};
+  try { localStorage.setItem(KEY,JSON.stringify(next)); }
+  catch {return false;}
+  resetting=true;
+  location.reload();
+  return true;
+}
+addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue||resetting)return;
+  let next;
+  try {next=JSON.parse(e.newValue);} catch {return;}
+  if(next.resetAt && next.resetAt!==(S.resetAt||0)){
+    resetting=true;
+    location.reload();
+  }
+});
 
 export const TOPICS = {
   kin: 'Kinematics', dyn: "Newton's laws & statics", energy: 'Work, energy & power', mom: 'Momentum & collisions',

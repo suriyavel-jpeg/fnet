@@ -1,6 +1,6 @@
 // More: Error & saved, Stats, Tips. Everything here is computed from the student's own attempts.
 import { md } from './md.js';
-import { S, save, explanation, DB, TOPICS, TYPES, ERR, TARGET, firsts, agg, groupBy, lastErr, latest, fmt, pct, esc, accColor, accText, gradCss, toast } from './store.js';
+import { S, save, resetProgress, explanation, DB, TOPICS, TYPES, ERR, TARGET, firsts, agg, groupBy, lastErr, latest, fmt, pct, esc, accColor, accText, gradCss, toast } from './store.js';
 import { start, review, drill, lazyThumbs } from './practice.js';
 
 const $ = s => document.querySelector(s);
@@ -159,43 +159,26 @@ function tips(el){
   }
 }
 function backups(el){
-  el.insertAdjacentHTML('beforeend',`<div id="backup"><button class="btn" id="downloadData">Export progress</button><button class="btn" id="loadData">Import progress</button><input id="fromData" type="file" accept=".json" hidden><button class="btn" id="setExam">Exam time</button></div>`);
+  el.insertAdjacentHTML('beforeend',`<div id="backup"><button class="btn" id="downloadData">Export progress</button><button class="btn" id="setExam">Exam time</button><button type="button" class="btn" id="resetMemory" aria-haspopup="dialog">Reset memory</button></div>`);
   $('#downloadData').onclick=()=>{
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));
     a.download='fnet-progress-'+new Date().toISOString().slice(0,10)+'.json';
     a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   };
-  $('#loadData').onclick=()=>$('#fromData').click();
-  $('#fromData').onchange=async e=>{
-    const file=e.target.files[0];if(!file)return;
-    try{
-      const data=JSON.parse(await file.text());
-      if(!Array.isArray(data.attempts)||!Array.isArray(data.sessions)||!data.notes||!data.saved)throw Error();
-      const next=JSON.parse(JSON.stringify(S));
-      const seen=new Set(S.attempts.map(a=>[a.s,a.q,a.at].join('/')));
-      for(const a of data.attempts){
-        if(!Object.hasOwn(DB.byId,a.q)|| !Number.isFinite(a.at)||!Number.isFinite(a.t)||a.t<0||typeof a.ok!=='boolean'||(a.ch!=null&&!/^[A-E]$/.test(a.ch))||(a.err&&!Object.hasOwn(ERR,a.err)))throw Error();
-        const key=[a.s,a.q,a.at].join('/');
-        if(!seen.has(key)){ next.attempts.push(a);seen.add(key); }
-      }
-      next.attempts.sort((a,b)=>a.at-b.at);
-      for(const v of data.sessions)if(!next.sessions.some(x=>x.id===v.id))next.sessions.push(v);
-      for(const [q,s] of Object.entries(data.notes))if(Object.hasOwn(DB.byId,q)&&typeof s==='string'&&s&&!next.notes[q]?.includes(s))next.notes[q]=[next.notes[q],s].filter(Boolean).join('\n\n');
-      for(const [q,v] of Object.entries(data.drawings||{})){
-        if(Object.hasOwn(DB.byId,q)&&typeof v==='string'&&/^data:image\/(webp|png);base64,/.test(v)){ next.drawings??={}; next.drawings[q]??=v; }
-      }
-      for(const [q,v] of Object.entries(data.saved))if(Object.hasOwn(DB.byId,q)&&v)next.saved[q]??=Number(v)||Date.now();
-      if(Number.isFinite(data.startAt))next.startAt??=data.startAt;
-      if(!next.active && data.active?.ids?.length && data.active.ids.every(id=>Object.hasOwn(DB.byId,id)) && Number.isInteger(data.active.i) && data.active.ids[data.active.i]){
-        const a=data.active;
-        if(a.ids.every(id=>!a.ans[id]||/^[A-E]$/.test(a.ans[id])))next.active=a;
-      }
-      if(data.cfg && !S.attempts.length){
-        const c=data.cfg;
-        if(['count','down'].includes(c.timer)&&['each','end'].includes(c.reveal)&&Array.isArray(c.topics)&&c.topics.every(t=>Object.hasOwn(TOPICS,t))&&[c.n,c.y0,c.y1].every(Number.isInteger))next.cfg=c;
-      }
-      localStorage.setItem('fnet.v1',JSON.stringify(next));Object.assign(S,next);location.reload();
-    }catch{toast('Could not merge that file. Check the backup and available storage.');}
+  $('#resetMemory').onclick=()=>{
+    const d=$('#dlg');
+    $('#dlgT').textContent='Reset memory?';
+    $('#dlgB').innerHTML=`<div class="resetPrompt">
+      <p>This permanently deletes your practice history, stats, saved and missed questions, notes, sketches and any unfinished session in this browser.</p>
+      <p>Your exam time, practice settings and downloaded papers will stay.</p>
+      <div class="actions"><button type="button" class="btn" id="cancelReset" autofocus>Cancel</button>
+        <button type="button" class="btn" id="confirmReset">Yes, reset memory</button></div>
+      <div role="alert"></div></div>`;
+    $('#cancelReset').onclick=()=>d.close();
+    $('#confirmReset').onclick=()=>{
+      if(!resetProgress())$('.resetPrompt [role=alert]').textContent='Could not reset memory. Check your browser storage settings.';
+    };
+    d.showModal();
   };
 }

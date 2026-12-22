@@ -559,3 +559,22 @@ dialog.questionZoom {
 .zoomPane { display: flex; overflow: auto; overscroll-behavior: contain; }
 .zoomPane canvas { margin: auto; flex: none; height: auto; align-self: flex-start; }
 body.cursor-on dialog.questionZoom canvas,.zoomPane canvas { cursor: zoom-out !important; }
+
+.timerGroup { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+.timerGroup .clock { margin: 0; }
+#pauseTimer { min-width: 54px; }
+.timerGroup.paused #pauseTimer { color: var(--purple-t); text-decoration-color: currentColor; }
+.focus [inert] { opacity: .52; }
+#resetMemory, #confirmReset { color: var(--red-t); text-decoration-color: currentColor; }
+#resetMemory { margin-left: auto; }
+dialog.m:has(.resetPrompt) { width: min(480px,94vw); }
+.resetPrompt p { margin: 0 0 16px; }
+.resetPrompt p + p { font: 15px/1.45 var(--ui); color: var(--muted); }
+.resetPrompt .actions { justify-content: flex-end; gap: 24px; }
+@media (max-width: 680px) {
+  .timerGroup { width: 100%; gap: 6px; justify-content: space-between; }
+  .timerGroup .clock { gap: 8px; font-size: 24px; }
+  #pauseTimer { min-height: 40px; }
+  #backup { gap: 10px 16px; }
+  #backup .btn { font-size: 13px; }
+}

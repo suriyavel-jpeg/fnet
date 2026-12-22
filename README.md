@@ -10,19 +10,19 @@ Study mechanics, practice individual AAPT F=ma questions or sit a timed paper. T
 - To use the source edition on Windows, extract this folder, stop your old local server and double-click `Start fnet.cmd`. This launcher uses Python 3. Keep the console open while studying. On other systems run `python3 tools/serve.py`.
 - Use [localhost](http://localhost:8765/#learn) in the same browser profile as your earlier fnet. Opening the source edition’s `index.html` directly will block module and PDF loading in most browsers.
 
-## Carry over your work
+## Manage your progress
 
 This edition keeps `fnet.v1` and the existing question identifiers. Progress is local to a browser profile and origin. A file opened from disk, localhost, 127.0.0.1 and GitHub Pages each have separate storage. No study history is in the source archive.
 
-1. Load this edition on the original origin, normally `http://localhost:8765`. Use the original profile and check **More → Stats**.
-2. Choose **Export progress**. Store that JSON privately, outside the repository.
-3. In the new location choose **More → Stats → Import progress**. The importer merges attempts, sessions, bookmarks and notes, retaining existing entries. Check the result before removing any old data. Finish an active session before moving if possible. A running countdown keeps its original deadline.
+Under **More → Stats**, choose **Export progress** to save a private JSON copy for your records. The app no longer imports progress files.
+
+**Reset memory** asks for confirmation before permanently clearing this browser’s study history, saved questions, notes, sketches and unfinished session. Exam time, practice settings and downloaded papers stay on the device.
 
 ## Study
 
 The date below the exam label opens your local start setting. The default is the [AAPT 2027 window opening](https://aapt.org/physicsteam/2027/ImportantDates.cfm), February 9 at 18:00 UTC. Your proctor may set a different time. The clock appears only in the preceding three calendar months. You can change a hidden clock under **More → Stats → Exam time**.
 
-Click topic names to select or remove them. All topics resets the selection. Drag both year handles, enter a count from 1 to 50 and choose your clock and feedback mode. A set draws without repeats, favoring unseen problems and previous misses. Full exam uses the original order and a silent 75-minute deadline. Countdown time continues away from the session. The stopwatch tracks time spent working in a question. **Practice** returns to setup and offers **Resume session**.
+Click topic names to select or remove them. All topics resets the selection. Drag both year handles, enter a count from 1 to 50 and choose your clock and feedback mode. A set draws without repeats, favoring unseen problems and previous misses. Full exam uses the original order and a silent 75-minute deadline. The stopwatch tracks time spent working in a question. Click **Pause** or press **P** to freeze the session clock and question time. Press **P** again or click **Resume** to continue. A running countdown continues when you leave the page unless you pause it first. **Practice** returns to setup and offers **Resume session**.
 
 Use A–E or 1–5 to select an answer, Enter to check or advance, left/right to navigate, S to save, W for work, F for formulas and N for the next explanation step. Open **More → Error & saved** to revisit misses, including ones fixed on retries. Accuracy and the matrix use first attempts. Solved counts distinct problems answered correctly. Unanswered questions at submission are recorded as skips. The two universal-credit items are retained on full papers and omitted from mastery and the scored denominator. Practice uses points correct, without historical guessing penalties.
 

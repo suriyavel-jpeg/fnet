@@ -109,7 +109,7 @@ function pool() {
   return DB.q.filter(q => !q.void && (!technique || technique.ids.has(q.id)) && (!c.topics.length || c.topics.includes(q.t)) && +q.e.slice(0, 4) >= c.y0 && +q.e.slice(0, 4) <= c.y1);
 }
 let inFocus=false;
-const expired=()=>sess && !sess.finished && sess.until && Date.now()>=sess.until;
+const expired=()=>sess && !sess.finished && !sess.pausedAt && sess.until && Date.now()>=sess.until;
 function snapshot(){
   if(sess&&!sess.finished){
     const {sk,...rest}=sess;
@@ -181,7 +181,7 @@ function renderSetup() {
     const ids=DB.q.filter(q=>q.e===$('#paper').value&&(!n||q.n===n)).map(q=>q.id);
     start(ids,n?{reveal:'each'}:{timer:'down',reveal:'end'});
   };
-  if(sess)$('#resume').onclick=()=>{sess.mark=Date.now();if(expired())finish();else if(sess.finished)renderSummary();else renderQ();};
+  if(sess)$('#resume').onclick=()=>{sess.mark=Date.now();if(expired())finish();else if(sess.finished)renderSummary();else {if(sess.pausedAt)resumeClock();renderQ();scrollTo(0,0);}};
   refresh();
 }
 // ---------- the focus screen ----------
@@ -198,7 +198,7 @@ function renderQ() {
   const el = $('#practiceBody'), id = cur(), q = DB.byId[id], n = sess.ids.length, done = sess.done[id], ch = sess.ans[id], each = sess.reveal === 'each', c = conf();
   const a = done ? attemptOf(id) : null;
   el.innerHTML = `<div class="focus">
-    <div class="fbar"><span class="mono">Question <b>${sess.i + 1}</b> of ${n}</span><span class="src">${label(q)}</span><button type="button" class="btn sm ghost" id="fin2">${sess.fin2 ? 'Finish now? Click again' : 'Finish'}</button><div class="clock" id="clk"></div></div>
+    <div class="fbar"><span class="mono">Question <b>${sess.i + 1}</b> of ${n}</span><span class="src">${label(q)}</span><button type="button" class="btn sm ghost" id="fin2">${sess.fin2 ? 'Finish now? Click again' : 'Finish'}</button><div class="timerGroup"><div class="clock" id="clk"></div><button type="button" class="btn sm" id="pauseTimer" aria-keyshortcuts="P" title="Pause or resume timers (P)">Pause</button></div></div>
     <div class="navstrip" role="toolbar" aria-label="Jump to question">${sess.ids.map((x, i) => `<button type="button" data-i="${i}" class="${navCls(x, i)}" aria-label="Question ${i + 1}"${i === sess.i ? ' aria-current="true"' : ''}>${i + 1}</button>`).join('')}</div>
     <article class="panel qcard${c.ink ? ' ink' : ''}"><div class="qimg" id="qimg"><span class="loading">Cropping the page…</span></div></article>
     <div class="choices" role="group" aria-label="Your answer">${L5.map((L, k) => {
@@ -227,7 +227,7 @@ function renderQ() {
   if (done && each) renderAfter(q, a);
   $('#notes').value = S.notes[id] || '';
   loadSketch();
-  wireQ(); tick();
+  wireQ(); syncPause(); tick();
 }
 function mainLabel() {
   const b = $("#pmain"); if (!b) return;
@@ -241,6 +241,7 @@ function wireQ() {
   $('.choices').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) choose(b.dataset.c); });
   $('.navstrip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) go(+b.dataset.i); });
   $("#pmain").onclick = primary;
+  $('#pauseTimer').onclick = togglePause;
   $('#prev').onclick = () => go(sess.i - 1);
   $('#bm').onclick = bookmark;
   $('#wk').onclick = () => drawer('dWork');
@@ -253,7 +254,36 @@ function beginClock(){
   delete sess.awaitingFirst;
   sess.mark=Date.now();
   if(sess.timer==='down')sess.until=sess.mark+sess.ids.length*TARGET*1000;
-  snapshot();tick();
+  snapshot();syncPause();tick();
+}
+function syncPause(){
+  const paused=!!sess.pausedAt, button=$('#pauseTimer');
+  button.disabled=!!sess.awaitingFirst;
+  button.textContent=paused?'Resume':'Pause';
+  button.setAttribute('aria-label',paused?'Resume timer':'Pause timer');
+  $('.timerGroup').classList.toggle('paused',paused);
+  // Leave the paper and scratch work available for reading during a break.
+  for(const item of document.querySelectorAll('.focus :is(.navstrip,.choices,#prev,#pmain,#fin2)')){
+    item.inert=paused;
+  }
+}
+function resumeClock(){
+  const now=Date.now();
+  if(sess.until)sess.until+=now-sess.pausedAt;
+  delete sess.pausedAt;
+  sess.mark=now;
+}
+function togglePause(){
+  if(sess.awaitingFirst||sess.finished)return;
+  if(expired())return finish();
+  if(sess.pausedAt)resumeClock();
+  else {
+    bank();
+    sess.pausedAt=sess.mark;
+    sess.fin2=false;
+    $('#fin2').textContent='Finish';
+  }
+  snapshot();syncPause();tick();
 }
 function choose(L) {
   beginClock();
@@ -275,7 +305,7 @@ function primary() {
     finish();
   }else go(sess.i + 1);
 }
-function bank() { if(sess.awaitingFirst)return; const id = cur(), now = Date.now(); if (!sess.done[id]) sess.t[id] = (sess.t[id] || 0) + (now - sess.mark) / 1000; sess.mark = now; }
+function bank() { if(sess.awaitingFirst||sess.pausedAt)return; const id = cur(), now = Date.now(); if (!sess.done[id]) sess.t[id] = (sess.t[id] || 0) + (now - sess.mark) / 1000; sess.mark = now; }
 function check() {
   const id = cur(), q = DB.byId[id], ch = sess.ans[id]; if (!ch || sess.done[id]) return;
   bank(); saveSketch(); sess.done[id] = true;
@@ -439,10 +469,10 @@ function tick(){
   if(expired())return finish();
   const el = $('#clk'); if (!inFocus || !el || !sess || sess.finished) return;
   if(sess.awaitingFirst){el.textContent=fmt(sess.timer==='down'?sess.ids.length*TARGET:0);return;}
-  const id = cur(), live = sess.done[id] ? 0 : (Date.now() - sess.mark) / 1000;
+  const id = cur(), live = sess.done[id] || sess.pausedAt ? 0 : (Date.now() - sess.mark) / 1000;
   const used = Object.values(sess.t).reduce((a, b) => a + b, 0) + live, here = (sess.t[id] || 0) + live;
   if (sess.timer === 'down') {
-    const n = sess.ids.length, rem = Math.ceil((sess.until-Date.now())/1000), k = sess.ids.filter(x => sess.ans[x] || sess.done[x]).length;
+    const n = sess.ids.length, rem = Math.ceil((sess.until-(sess.pausedAt||Date.now()))/1000), k = sess.ids.filter(x => sess.ans[x] || sess.done[x]).length;
     const behind = TARGET*n-rem - TARGET * (k + (sess.ans[id] || sess.done[id] ? 0 : 1));
     el.innerHTML = `${rem < 0 ? '+' : ''}${fmt(Math.abs(rem))}<small>${rem < 0 ? 'over time' : behind > 0 ? `${fmt(behind)} behind pace` : 'on pace'}</small>`;
     el.style.color = rem < 0 ? '#ff4a50' : behind > 60 ? '#ff8a84' : behind > 0 ? '#e8b4b1' : '';
@@ -458,6 +488,8 @@ document.addEventListener('keydown', e => {
   if (!inFocus || !sess || sess.finished || !$('#v-practice').classList.contains('on') || $('dialog[open]')) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
   const k = e.key.toLowerCase();
+  if(k==='p'){e.preventDefault();if(!e.repeat)togglePause();return;}
+  if(sess.pausedAt)return;
   let i = '12345'.indexOf(k); if (i < 0 && k.length === 1) i = 'abcde'.indexOf(k);
   if (i >= 0) { choose(L5[i]); e.preventDefault(); return; }
   if (k === 'enter') { if(e.target.closest('a,summary'))return; if (e.target.closest('button') && e.target.id !== "pmain" && !e.target.matches('.choice')) return; primary(); e.preventDefault(); }
