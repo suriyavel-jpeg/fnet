@@ -27,8 +27,50 @@ export function mdHtml(src = '') {
   }).join('');
 }
 
+const mathOptions = {
+  delimiters: [
+    { left: '$$', right: '$$', display: true },
+    { left: '\\[', right: '\\]', display: true },
+    { left: '\\(', right: '\\)', display: false },
+    { left: '$', right: '$', display: false },
+  ],
+  ignoredClasses: ['katex', 'katex-display'],
+  ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'],
+  throwOnError: true,
+  trust: false,
+};
+// The script and its embedded-font stylesheet normally load before the app.
+// Retry a failed request once, sharing that retry across all visible fields.
+let retry;
+const styles = document.querySelector('link[href^="math.css"]');
+if (styles) {
+  // Failed requests may still produce an empty, inaccessible CSSStyleSheet.
+  let loaded = false;
+  try { loaded = !!styles.sheet?.cssRules.length; } catch {}
+  if (!loaded) styles.href = 'math.css?retry=1';
+}
 export function math(el) {
-  if (!window.renderMathInElement) return;
-  window.renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false, ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'svg'] });
+  if (window.renderMathInElement) {
+    window.renderMathInElement(el, mathOptions);
+    return;
+  }
+  retry ??= new Promise(resolve => {
+    const script = document.createElement('script');
+    script.src = 'math.js?retry=1';
+    script.onload = script.onerror = () => resolve(!!window.renderMathInElement);
+    document.head.append(script);
+  });
+  retry.then(ready => {
+    if (!el.isConnected) return;
+    if (ready) math(el);
+    else if (!document.querySelector('#mathError')) {
+      const warning = document.createElement('p');
+      warning.id = 'mathError';
+      warning.className = 'err';
+      warning.setAttribute('role', 'alert');
+      warning.textContent = 'Equations could not load. Check your connection and reload the page.';
+      document.querySelector('#main').prepend(warning);
+    }
+  });
 }
 export function md(el, src) { el.innerHTML = mdHtml(src); el.classList.add('md'); math(el); return el; }

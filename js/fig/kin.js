@@ -88,7 +88,7 @@ const graphs = {
     g.line(X(top), 40, X(top), 340, { c: C.red, w: 1, dash: [3, 4] });
     g.line(X(t), 40, X(t), 340, { c: C.dim, w: 1 });
   },
-  note: P => `The top comes at $t = v_0/g = ${f2(P.v / G)}$ s, at height $v_0^2/2g = ${f1(P.v * P.v / 2 / G)}$ m. Velocity is zero there; the acceleration is still $-g$.`,
+  note: P => `The top comes at $t = \\dfrac{v_0}{g} = ${f2(P.v / G)}$ s, at height $\\dfrac{v_0^2}{2g} = ${f1(P.v * P.v / 2 / G)}$ m. Velocity is zero there; the acceleration is still $-g$.`,
 };
 
 // 3. Monkey and hunter: aimed straight at the monkey, the dart hits it at any speed (if it gets there before the ground).

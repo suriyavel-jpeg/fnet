@@ -1,5 +1,5 @@
 // More: Error & saved, Stats, Tips. Everything here is computed from the student's own attempts.
-import { md } from './md.js';
+import { md, math } from './md.js';
 import { S, save, resetProgress, explanation, DB, TOPICS, TYPES, ERR, TARGET, firsts, agg, groupBy, lastErr, latest, fmt, pct, esc, accColor, accText, gradCss, toast } from './store.js';
 import { start, review, drill, lazyThumbs } from './practice.js';
 
@@ -34,7 +34,7 @@ function errors(el) {
     </div>
     ${rows.length ? `<div class="elist">${rows.map(({ q, miss, sv, last }) => `<div class="erow panel">
       <div class="thumb"><canvas data-q="${q.id}"></canvas></div>
-      <div><div class="t1">${label(q)} · ${TOPICS[q.t]} · ${TYPES[q.y]}</div><div class="t2">${esc(q.c)}</div>
+      <div><div class="t1">${label(q)} · ${TOPICS[q.t]} · ${TYPES[q.y]}</div><div class="t2">${esc(q.caption ?? q.c)}</div>
         <div class="tags">${miss ? `<span class="tagc no">${miss.ch ? `Chose ${miss.ch}` : 'Skipped'}${miss.err ? ` · ${ERR[miss.err]}` : ''}</span>` : ''}${miss && last?.ok && last.at > miss.at ? '<span class="tagc ok">Fixed on a retry</span>' : ''}${sv ? '<span class="tagc sv">Saved</span>' : ''}</div></div>
       <div class="acts">${miss ? `<select data-err="${q.id}" aria-label="Error type for ${label(q)}">${opt('', 'Tag the error…', miss.err || '')}${Object.entries(ERR).map(([k, v]) => opt(k, v, miss.err || '')).join('')}</select>` : ''}
         <button type="button" class="btn sm" data-rev="${q.id}">Explanation</button><button type="button" class="btn sm" data-rp="${q.id}">Re-practice</button>${sv ? `<button type="button" class="btn sm ghost" data-uns="${q.id}">Unsave</button>` : ''}</div>
@@ -147,11 +147,12 @@ function tips(el){
     const card=document.createElement('section');card.className='panel pad sec';
     card.innerHTML=`<h3>${TOPICS[t]} · ${TYPES[y]}</h3>
     <p class="note">${stat.c} of ${stat.n} correct on first attempts, averaging ${fmt(stat.t)}. Across this topic you average ${fmt(topic.t)} and across this question type, ${fmt(type.t)}.${stat.n<3?' Too few attempts to call this a pattern.':''}</p>
-    <h4>${label(q)} · ${esc(q.c)}</h4>
+    <h4>${label(q)} · ${esc(q.caption ?? q.c)}</h4>
     <p>${last.skip?'You left this blank.':`You chose ${esc(last.ch)} in ${fmt(last.t)}.`} ${extra>90?`That’s ${fmt(extra)} beyond exam pace. Try stopping at 4:30 on the first pass. Here that would have freed ${fmt(extra-90)}.`:last.t>0?extra===0?'Right at exam pace.':`That’s ${fmt(Math.abs(extra))} ${extra>0?'over':'under'} the three-minute budget.`:''}</p>
     <div class="cue"></div>
     ${tagged?`<p>${ERR[tagged[0]]} was tagged on ${tagged[1].length} of ${misses.length} misses in this group. ${advice[tagged[0]]}</p>`:''}
     <div class="actions"><button class="btn go retry">Retry this problem</button><button class="btn similar">Practice this combination</button><a class="btn" href="#learn-${t}">Read the chapter</a></div>`;
+    math(card.querySelector('h4'));
     card.querySelector('.retry').onclick=()=>start([q.id]);
     card.querySelector('.similar').onclick=()=>drill(x=>x.t===t&&x.y===y,5);
     el.querySelector('#coaching').append(card);

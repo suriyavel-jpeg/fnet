@@ -44,7 +44,7 @@ const slope = {
   },
   note: P => {
     const r = roll(P), nm = { 0.4: ' (a solid sphere)', 0.5: ' (a solid cylinder)', 1: ' (a hoop)' }[P.k] ?? '';
-    return `With $k = ${f2(P.k)}$${nm}, $a = g\\sin\\theta/(1+k) = ${f2(r.a)}$ m/s², ${Math.round(100 / (1 + P.k))}% of a frictionless block's. Static friction up the slope is $${f2(r.f)}\\,Mg$, so rolling needs $\\mu_s \\ge ${f2(r.mu)}$.`;
+    return `With $k = ${f2(P.k)}$${nm}, $a = \\dfrac{g\\sin\\theta}{1+k} = ${f2(r.a)}$ m/s², ${Math.round(100 / (1 + P.k))}% of a frictionless block's. Static friction up the slope is $${f2(r.f)}\\,Mg$, so rolling needs $\\mu_s \\ge ${f2(r.mu)}$.`;
   },
 };
 
@@ -100,7 +100,7 @@ const hinged = {
     g.handle('tip', PX + e[0] * Lp, PY + e[1] * Lp);
   },
   drag(id, x, y, P) { P.th = Math.round(clamp(Math.atan2(y - PY, x - PX) / deg, 0, 45)); },
-  note: P => { const c = Math.cos(P.th * deg); return `At release $\\alpha = \\tau/I = 3g\\cos\\theta_0/2L = ${f1(1.5 * G * c / P.L)}$ rad/s², so the tip starts at $${f1(1.5 * G * c)}$ m/s², faster than the ball's $9.8$ m/s². The rod reaches the wall after $${f2(swingT(P))}$ s.`; },
+  note: P => { const c = Math.cos(P.th * deg); return `At release $\\alpha = \\dfrac{\\tau}{I} = \\dfrac{3g\\cos\\theta_0}{2L} = ${f1(1.5 * G * c / P.L)}$ rad/s², so the tip starts at $${f1(1.5 * G * c)}$ m/s², faster than the ball's $9.8$ m/s². The rod reaches the wall after $${f2(swingT(P))}$ s.`; },
 };
 
 // 3. A skater seen from above pulls two dumbbells in from r_out to r and back. L = Iω stays fixed.

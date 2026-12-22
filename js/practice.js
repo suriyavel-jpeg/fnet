@@ -1,7 +1,7 @@
 // Practice: setup, the one-question focus mode, the two clocks, progressive explanations, results.
 import { S, save, DB, TOPICS, TYPES, ERR, TARGET, record, explanation, latest, fmt, pct, esc, toast, accColor, accText, firsts, agg, groupBy } from './store.js';
 import * as lib from './lib.js';
-import { md } from './md.js';
+import { md, math } from './md.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const L5 = ['A', 'B', 'C', 'D', 'E'];
@@ -23,39 +23,68 @@ const attemptOf = id => S.attempts.findLast(a => a.q === id && a.s === sess?.id)
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 const ago = t => { const d = (Date.now() - t) / 864e5; return d < 1 / 24 ? rtf.format(-Math.round(d * 1440), 'minute') : d < 1 ? rtf.format(-Math.round(d * 24), 'hour') : rtf.format(-Math.round(d), 'day'); };
 
-const FORMULAS = `**Kinematics**
-$v = v_0 + at$, $\\;x = x_0 + v_0t + \\tfrac12at^2$, $\\;v^2 = v_0^2 + 2a\\,\\Delta x$
-Range $R = \\dfrac{v_0^2\\sin2\\theta}{g}$, centripetal $a_c = \\dfrac{v^2}{r} = \\omega^2r$
+// Each equation gets its own line so it can be scanned in a narrow drawer.
+const FORMULAS = String.raw`**Kinematics**
+$v = v_0 + at$
+$x = x_0 + v_0 t + \tfrac12 at^2$
+$v^2 = v_0^2 + 2a\,\Delta x$
+Level range $R = \dfrac{v_0^2\sin(2\theta)}{g}$
+Centripetal $a_c = \dfrac{v^2}{r} = \omega^2r$
 
 **Forces**
-$\\Sigma\\vec F = m\\vec a$, $\\;f_k = \\mu_kN$, $\\;f_s \\le \\mu_sN$, $\\;F = -kx$
-Incline: $a = g(\\sin\\theta - \\mu_k\\cos\\theta)$
+$\sum \vec F = m\vec a$
+$f_k = \mu_k N$, $|f_s| \leq \mu_s N$
+Spring $F_x = -kx$
+Sliding down an incline
+$a = g(\sin\theta - \mu_k\cos\theta)$
 
 **Energy**
-$W = \\int\\vec F\\cdot d\\vec s$, $\\;K = \\tfrac12mv^2$, $\\;U_g = mgh$, $\\;U_s = \\tfrac12kx^2$, $\\;P = \\vec F\\cdot\\vec v$
+$W = \displaystyle\int \vec F\cdot d\vec s$
+$K = \tfrac12 mv^2$, $U_g = mgh$
+$U_s = \tfrac12 kx^2$
+$P = \vec F\cdot\vec v$
 
 **Momentum**
-$\\vec J = \\int\\vec F\\,dt = \\Delta\\vec p$, $\\;V_{cm} = \\dfrac{\\sum m_iv_i}{\\sum m_i}$
-Elastic 1D: $v_2' - v_1' = u_1 - u_2$
+$\vec J = \displaystyle\int \vec F\,dt = \Delta\vec p$
+$\vec V_{\mathrm{cm}} = \dfrac{\sum_i m_i\vec v_i}{\sum_i m_i}$
+Elastic collision in one dimension
+$v_2' - v_1' = u_1 - u_2$
 
 **Rotation**
-$\\tau = rF\\sin\\phi = I\\alpha$, $\\;L = I\\omega$, $\\;K = \\tfrac12I\\omega^2$, rolling $v = \\omega R$
-Hoop $MR^2$, disk $\\tfrac12MR^2$, solid sphere $\\tfrac25MR^2$, hollow sphere $\\tfrac23MR^2$
-Rod: centre $\\tfrac1{12}ML^2$, end $\\tfrac13ML^2$; $\\;I = I_{cm} + Md^2$
+$\tau = rF\sin\phi$, $\sum\tau = I\alpha$
+$L = I\omega$, $K = \tfrac12 I\omega^2$
+Rolling $v_{\mathrm{cm}} = \omega R$
+Hoop $I = MR^2$
+Disk $I = \tfrac12 MR^2$
+Solid sphere $I = \tfrac25 MR^2$
+Hollow sphere $I = \tfrac23 MR^2$
+Rod about centre $I = \tfrac1{12} ML^2$
+Rod about end $I = \tfrac13 ML^2$
+Parallel axes $I = I_{\mathrm{cm}} + Md^2$
 
 **Oscillations**
-$\\omega = \\sqrt{k/m}$, $\\;T = 2\\pi\\sqrt{m/k}$, $\\;T_{\\text{pend}} = 2\\pi\\sqrt{L/g}$, $\\;T_{\\text{phys}} = 2\\pi\\sqrt{\\dfrac{I}{mgd}}$
-$v_{\\max} = A\\omega$, $\\;a_{\\max} = A\\omega^2$
+$\omega = \sqrt{\dfrac{k}{m}}$, $T = \dfrac{2\pi}{\omega}$
+Simple pendulum $T = 2\pi\sqrt{\dfrac{L}{g}}$
+Physical pendulum $T = 2\pi\sqrt{\dfrac{I}{mgd}}$
+$v_{\max} = A\omega$, $a_{\max} = A\omega^2$
 
 **Gravity**
-$F = \\dfrac{GMm}{r^2}$, $\\;U = -\\dfrac{GMm}{r}$, $\\;v_{\\text{circ}} = \\sqrt{\\dfrac{GM}{r}}$, $\\;v_{\\text{esc}} = \\sqrt{\\dfrac{2GM}{r}}$
-$T^2 = \\dfrac{4\\pi^2a^3}{GM}$, $\\;E = -\\dfrac{GMm}{2a}$
+$F = \dfrac{GMm}{r^2}$, $U = -\dfrac{GMm}{r}$
+$v_{\mathrm{circ}} = \sqrt{\dfrac{GM}{r}}$
+$v_{\mathrm{esc}} = \sqrt{\dfrac{2GM}{r}}$
+$T^2 = \dfrac{4\pi^2 a^3}{GM}$
+$E = -\dfrac{GMm}{2a}$
 
 **Fluids**
-$p = p_0 + \\rho gh$, $\\;F_B = \\rho_fgV_{\\text{sub}}$, $\\;A_1v_1 = A_2v_2$, $\\;p + \\tfrac12\\rho v^2 + \\rho gy = \\text{const}$
+$p = p_0 + \rho gh$
+$F_B = \rho_{\mathrm{fluid}} gV_{\mathrm{sub}}$
+$A_1 v_1 = A_2 v_2$
+$p + \tfrac12\rho v^2 + \rho gy = \text{constant}$
 
 **Constants**
-Use the $g$ your paper states (recent papers: $g = 10\\ \\text{N/kg}$). $\\;G = 6.67\\times10^{-11}\\ \\text{N·m}^2/\\text{kg}^2$`;
+Use the value of $g$ given on your paper.
+Often $g = 10\,\mathrm{N/kg}$
+$G \approx 6.67\times 10^{-11}\,\mathrm{N\,m^2/kg^2}$`;
 
 // ---------- question order and launching ----------
 function order(qs) {
@@ -396,7 +425,7 @@ function renderSummary() {
       </div>
     </div>
     <div class="actions sec">${missed.length ? `<button type="button" class="btn go" id="redo">Redo the ${missed.length} you missed</button>` : ''}<button type="button" class="btn" id="new">New session</button><a class="btn ghost" href="#stats">Open stats</a></div>
-    <div class="elist sec">${at.map((a, i) => { const q = DB.byId[a.q]; return `<div class="erow panel"><div class="thumb"><canvas data-q="${q.id}"></canvas></div><div><div class="t1">${i + 1}. ${label(q)} · ${TOPICS[q.t]}</div><div class="t2">${esc(q.c)}</div><div class="tags">${a.ok ? '<span class="tagc ok">Correct</span>' : `<span class="tagc no">${a.ch ? `Chose ${a.ch}` : 'Skipped'}</span>`}<span class="tagc">${fmt(a.t)}</span></div></div><div class="acts"><button type="button" class="btn sm" data-rev="${q.id}">Explanation</button></div></div>`; }).join('')}</div>`;
+    <div class="elist sec">${at.map((a, i) => { const q = DB.byId[a.q]; return `<div class="erow panel"><div class="thumb"><canvas data-q="${q.id}"></canvas></div><div><div class="t1">${i + 1}. ${label(q)} · ${TOPICS[q.t]}</div><div class="t2">${esc(q.caption ?? q.c)}</div><div class="tags">${a.ok ? '<span class="tagc ok">Correct</span>' : `<span class="tagc no">${a.ch ? `Chose ${a.ch}` : 'Skipped'}</span>`}<span class="tagc">${fmt(a.t)}</span></div></div><div class="acts"><button type="button" class="btn sm" data-rev="${q.id}">Explanation</button></div></div>`; }).join('')}</div>`;
   $('#redo')?.addEventListener('click', () => start(missed));
   $('#new').onclick = () => { sess = null; render(); };
   el.querySelector('.elist').addEventListener('click', e => { const b = e.target.closest('[data-rev]'); if (b) review(b.dataset.rev); });
@@ -405,6 +434,7 @@ function renderSummary() {
 
 // ---------- shared: thumbnails and the review dialog ----------
 export function lazyThumbs(root) {
+  root.querySelectorAll('.t2').forEach(math);
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return; io.unobserve(e.target);
     const cv = e.target, q = DB.byId[cv.dataset.q];

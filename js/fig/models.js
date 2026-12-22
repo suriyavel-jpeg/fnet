@@ -26,7 +26,7 @@ export const mom=[collision(false),figure('An impulse is the area under a force 
   g.axes(70,244,432,204,{x:'t',y:'F'});const curve=u=>[70+100*d*u,244-23*h*sin(PI*u)];
   g.path([[70,244],...pts(70,u=>curve(u*t/d)),[70+100*t,244]],{close:true,fill:'#461b1c',c:'transparent'});
   g.path(pts(70,curve));g.dot(...curve(t/d),4,C.red);g.tex('J',70+50*d,244-12*h,{size:h<1.5?11:14});
-},({h,d})=>`For a half-sine pulse, $J=2F_{max}T/\\pi=${dec(2*h*d/PI)}\\,\\mathrm{N\\,s}$.`,p=>p.d)];
+},({h,d})=>`For a half-sine pulse, $J=\\dfrac{2F_{\\max}T}{\\pi}=${dec(2*h*d/PI)}\\,\\mathrm{N\\,s}$.`,p=>p.d)];
 export const cm=[collision(true),figure('Recoil from a compressed spring',[ratio],(g,{r},s,t)=>{
   const u=Math.min(t,1),dist=100+120*(1-cos(PI*u/2))+60*PI*Math.max(0,t-1);
   const x=280-r*dist/(1+r),y=280+dist/(1+r);
@@ -55,7 +55,7 @@ figure('Spring motion and its phase circle',[ctl('a','Amplitude',.05,.4,.01,.3,'
 },({k})=>`For a 1 kg mass the period is $${dec(2*PI/sqrt(k))}\\,\\mathrm{s}$. Changing amplitude changes the radius, but leaves the period fixed.`),
 figure('Pendulums of unequal length',[length,angle],(g,{a,l},s,t)=>{
  for(const [x,L] of [[154,1],[405,l]]){pendulum(g,112*L,a*deg*cos(t*sqrt(9.81/L)),x);g.tex(x===154?'1 m':'L',x,276);}
-},({l})=>`In the small-angle model, $T=2\\pi\\sqrt{L/g}=${dec(2*PI*sqrt(l/9.81))}\\,\\mathrm{s}$.`)
+},({l})=>`In the small-angle model, $T=2\\pi\\sqrt{\\dfrac{L}{g}}=${dec(2*PI*sqrt(l/9.81))}\\,\\mathrm{s}$.`)
 ];
 export const fluid=[
 figure('Continuity in a narrowing pipe',[ctl('r','Area ratio $A_2/A_1$',.25,1,.05,.45)],(g,{r},s,t)=>{
@@ -108,7 +108,7 @@ figure('A ladder with sliding ends',[ctl('a','Starting inclination',35,78,1,67,'
  const b=(a-(a-16)*t/4)*deg,x=160+210*cos(b),y=245-210*sin(b);
  g.wall(160,28,245);g.ground(160,440,245);g.line(160,y,x,y,dashed);g.line(x,y,x,245,dashed);g.line(160,y,x,245,{w:4});
  g.dot(x,y,4,C.red);g.tex('I',x+14,y-12,red);g.dot(160,y,4);g.dot(x,245,4);
-},({a},s,t)=>`The two normals meet at $I$. At this instant $|v_{top}/v_{foot}|=\\cot\\theta=${dec(1/Math.tan((a-(a-16)*t/4)*deg))}$.`,()=>4)];
+},({a},s,t)=>`The two normals meet at $I$. At this instant $\\left|\\dfrac{v_{\\mathrm{top}}}{v_{\\mathrm{foot}}}\\right|=\\cot\\theta=${dec(1/Math.tan((a-(a-16)*t/4)*deg))}$.`,()=>4)];
 export const limits=[
 figure('Two masses and one limiting acceleration',[ratio],(g,{r},s,t)=>{
  const a=(r-1)/(r+1),d=25*a*t*t;
@@ -129,7 +129,7 @@ figure('Arc length versus vertical projection',[ctl('a','Peak angle',5,85,1,60,'
  const p=u=>[117+162*cos(u),249-162*sin(u)];
  g.line(117,249,294,249);g.line(117,249,...p(phi));g.path(pts(60,u=>p(phi*u)),red);
  g.line(...p(phi),p(phi)[0],249,dashed);
- for(const [x,y,c,l] of [[375,phi,C.red,'\\theta'],[466,sin(phi),C.ink,'sin\\theta']]){
+ for(const [x,y,c,l] of [[375,phi,C.red,'\\theta'],[466,sin(phi),C.ink,'\\mathrm{sin}\\theta']]){
  g.line(x,249,x,249-139*y,{c,w:4});g.tex(l,x,271,{c});}
  g.dot(...p(phi),4,C.red);
 },({a},s,t)=>{const x=(.56-.44*cos(1.5*t))*a*deg;return `Here $\\theta=${dec(x)}$ rad and $\\sin\\theta=${dec(sin(x))}$. The linear estimate is $${dec(100*(x/sin(x)-1))}\\%$ high.`;}),
@@ -147,7 +147,7 @@ figure('Linearizing pendulum data',[ctl('g','Gravity',5,15,.5,9.8,'m/s²')],(g,{
  g.line(...p(0),...p(1),{c:C.soft});
  for(let i=1;i<=7;i++){const [x,y]=p(i/7);g.line(x,y-11,x,y+11);g.line(x-4,y-11,x+4,y-11);g.line(x-4,y+11,x+4,y+11);g.dot(x,y,3);}
  const [x,y]=p(t/4);g.line(x,246,x,y,dashed);g.line(74,y,x,y,dashed);g.dot(x,y,5,C.red);
-},({g})=>`Plot $T^2$ against $L$. The slope $4\\pi^2/g=${dec(4*PI*PI/g)}\\,\\mathrm{s^2/m}$ gives gravity directly by inversion.`,()=>4),
+},({g})=>`Plot $T^2$ against $L$. The slope $\\dfrac{4\\pi^2}{g}=${dec(4*PI*PI/g)}\\,\\mathrm{s^2/m}$ gives gravity directly by inversion.`,()=>4),
 figure('How uncertainty in radius changes area',[ctl('u','Radius uncertainty',1,25,1,12,'%')],(g,{u},s,t)=>{
  for(const sign of [-1,1])g.circle(274,150,94*(1+sign*u/100),dashed);
  const r=94*(1+u/100*cos(t*2));g.circle(274,150,r,red);g.line(274,150,274+r,150);g.dot(274,150,3);g.tex('r',274+r/2,132);

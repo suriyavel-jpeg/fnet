@@ -34,7 +34,20 @@ html { scroll-padding-top: 80px; background: var(--bg); -webkit-tap-highlight-co
 button, a, summary, .chip, input[type=range] { touch-action: manipulation; }
 h1, h2, h3 { text-wrap: balance; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 18px/1.6 var(--serif); overflow-x: clip; }
-.katex { font-size: 1.04em; }
+/* Keep each short expression together. Long ones can still wrap between
+   KaTeX bases at relation and operator boundaries. */
+.katex {
+  font-size: 1.04em;
+  display: inline-block;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: normal;
+  text-indent: 0;
+}
+.katex .base:has(.mfrac, .sqrt, .mop .op-symbol) { margin-block: .17em; }
+.katex-display > .katex { display: block; }
+.md p, .md li { text-wrap: pretty; }
+
 a { color: var(--ink); text-decoration: underline; text-decoration-color: rgba(180, 92, 255, .55); text-underline-offset: 3px; transition: text-decoration-color .15s var(--ease), color .15s var(--ease); }
 a:hover { color: var(--purple-t); text-decoration-color: var(--purple); }
 button, input, textarea, select { font: 15px var(--ui); color: inherit; }
@@ -191,9 +204,11 @@ kbd { display: inline-block; min-width: 20px; padding: 2px 6px; border-radius: 4
 .drawer .body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 16px; }
 .sketch { width: 100%; height: 340px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); touch-action: none; display: block; }
 .drawer textarea { width: 100%; min-height: 168px; resize: vertical; font: 14px/1.5 var(--mono); }
-.formulas h4 { font-size: 13px; color: var(--red-t); margin: 20px 0 8px; }
-.formulas h4:first-child { margin-top: 0; }
-.formulas div { font-size: 14px; padding: 4px 0; }
+.formulas p { margin: 0; padding: 15px 0; line-height: 1.9; }
+.formulas p:first-child { padding-top: 0; }
+.formulas p + p { border-top: 1px solid var(--line2); }
+.formulas.md strong { font: 700 16px var(--ui); color: var(--red-t); }
+.formulas .katex { margin-block: 3px; }
 
 /* explanation */
 .expl { display: grid; gap: 12px; }
