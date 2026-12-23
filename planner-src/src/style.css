@@ -1105,3 +1105,117 @@ article .tiptap {
     font-size: 14px;
   }
 }
+.quick textarea {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+.quick button,
+.tabs button,
+button.primary,
+.pagehead button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.subject {
+  padding: 10px 0;
+}
+.subject.child {
+  margin-left: clamp(6px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+}
+.subject .start {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.subject .grow {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.rating {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font: 14px var(--ui);
+  flex: none;
+}
+.rating input {
+  width: 66px;
+  text-align: center;
+  padding: 6px;
+  color: var(--ink);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-left: 25px;
+}
+.meta .bare {
+  min-height: 28px;
+  padding: 0;
+  font: 14px var(--ui);
+}
+.preview,
+.meta .preview {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  text-align: left;
+  flex-basis: 100%;
+}
+.pagehead button:not(.icon),
+.hero button:not(.icon),
+.daily button:not(.icon, .tasktitle, .countdown, .start),
+.bottomtools button,
+.layout aside button:not(.icon),
+dialog button:not(.icon, .tabs button),
+.settings button:not(.icon),
+.line button:not(.icon, .tasktitle) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--purple-t);
+  padding-inline: 4px;
+  white-space: normal;
+  word-break: normal;
+}
+.pagehead button:hover,
+.meta button:hover,
+button.primary:hover,
+.bottomtools button:hover,
+dialog button:not(.icon):hover {
+  text-decoration: underline;
+}
+.quick button {
+  white-space: nowrap !important;
+  min-width: max-content;
+}
+.fc-list-event-time {
+  display: none;
+}
+.fc .fc-dayGridWeek-view .fc-event-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .pagehead h1 {
+    flex-basis: 100%;
+  }
+  .pagehead {
+    column-gap: 18px;
+  }
+  .pagehead button {
+    min-height: 36px;
+  }
+  .subject .meta {
+    margin-left: 4px;
+  }
+}

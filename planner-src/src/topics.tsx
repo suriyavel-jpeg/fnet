@@ -1,443 +1,340 @@
-import {
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  type ColumnDef,
-} from '@tanstack/react-table'
-import { Notes } from './notes'
-import { Value, Extra } from './fields'
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, CalendarPlus } from 'lucide-react'
-import { fresh, average, blankSub, uid, type Sub, type Topic, type Data } from './model'
-
+import { Pencil, ChevronDown, ChevronRight, CalendarPlus, Trash2 } from 'lucide-react'
+import { average, blankSub, fresh, uid, type Topic, type Sub, type Data } from './model'
 import { useStore, change } from './store'
-import { useNav, Sheet, Icon, DateField, Field, Select, Order, reorder, Save } from './ui'
-export function deadlines(data: Data) {
-  return data.topics
-    .flatMap((g) => g.subs.filter((s) => s.deadline).map((sub) => ({ group: g.id, sub })))
-    .sort((a, b) => a.sub.deadline.localeCompare(b.sub.deadline))
+import { Sheet, Icon, DateField, Select, Order, reorder, useNav } from './ui'
+import { Notes, plain } from './notes'
+import { fmt } from './dates'
+
+export function deadlines(d: Data) {
+  return d.topics
+    .filter((g) => g.deadline)
+    .map((group) => ({ group, sub: group }))
+    .sort((a, b) => a.group.deadline.localeCompare(b.group.deadline))
 }
-function updateLinks(d: Data, group: string, sub?: string, dest = '') {
-  for (const t of [...d.tasks, ...d.templates.flatMap((x) => x.tasks)]) {
-    if (t.topic === group && (!sub || t.sub === sub)) {
-      t.topic = dest
-      if (!dest) t.sub = ''
-    }
-  }
+export function TopicNotes({ topic: g }: { topic: Topic }) {
+  return (
+    <span className="preview">
+      {[
+        g.priority === 'Unset' ? '' : g.priority + ' priority',
+        g.status === 'Not started' ? '' : g.status,
+        plain(g.notes),
+        ...g.subs.filter((s) => s.notes).map((s) => s.name + ' · ' + plain(s.notes)),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+    </span>
+  )
+}
+function Rating({ g, s }: { g: Topic; s?: Sub }) {
+  const item = s || g
+  const [draft, set] = useState<string | null>(null)
+  const a = average(g.subs)
+  return (
+    <label className="rating">
+      <input
+        inputMode="decimal"
+        aria-label={item.name + ' confidence'}
+        placeholder={!s && a.rated ? a.score : '—'}
+        value={draft ?? item.mastery ?? ''}
+        onBlur={() => set(null)}
+        onChange={(e) => {
+          const v = e.target.value.replace(',', '.')
+          if (!/^\d{0,2}(\.\d*)?$/.test(v) || Number(v) > 10) return
+          set(v)
+          if (v === '.') return
+          const n = v === '' ? null : Number(v)
+          if (n !== item.mastery)
+            change(
+              'Confidence ' + item.id,
+              (d) => {
+                const t = d.topics.find((x) => x.id === g.id)!
+                ;(s ? t.subs.find((x) => x.id === s.id)! : t).mastery = n
+              },
+              true,
+            )
+        }}
+      />
+      /10
+    </label>
+  )
 }
 export function Mastery() {
   const { data } = useStore(),
     { open, today } = useNav()
-  const [expanded, show] = useState<string[]>([]),
-    [q, search] = useState(''),
-    [filter, set] = useState('All')
-  const plan = (g: Topic, s?: Sub) =>
-    open({
-      kind: 'task',
-      task: fresh(data.prefs, today, 'custom', {
-        topic: g.id,
-        sub: s?.id || '',
-        title: 'Practice ' + (s?.name || g.name),
-      }),
+  const [expanded, expand] = useState<string[]>([]),
+    [organize, manage] = useState(false)
+  function remove(g: Topic, s?: Sub) {
+    change('Removed ' + (s || g).name, (d) => {
+      if (s) {
+        const t = d.topics.find((t) => t.id === g.id)!
+        t.subs = t.subs.filter((x) => x.id !== s.id)
+      } else d.topics = d.topics.filter((t) => t.id !== g.id)
+      for (const t of [...d.tasks, ...d.templates.flatMap((x) => x.tasks)])
+        if (t.topic === g.id && (!s || t.sub === s.id)) {
+          t.sub = ''
+          if (!s) t.topic = ''
+        }
     })
+  }
+  function row(g: Topic, s?: Sub) {
+    const item = s || g,
+      on = expanded.includes(g.id),
+      a = average(g.subs)
+    const edit = () =>
+      s ? open({ kind: 'sub', group: g.id, sub: s }) : open({ kind: 'group', topic: g })
+    const t = (d: Data) => d.topics.find((x) => x.id === g.id)!
+    return (
+      <div className={s ? 'subject child' : 'subject'} key={item.id}>
+        <div className="row tight">
+          {organize ? (
+            <>
+              <input
+                className="grow"
+                aria-label="Rename"
+                defaultValue={item.name}
+                onBlur={(e) => {
+                  const v = e.target.value.trim() || item.name
+                  e.target.value = v
+                  if (v !== item.name)
+                    change('Renamed', (d) => {
+                      ;(s ? t(d).subs.find((x) => x.id === s.id)! : t(d)).name = v
+                    })
+                }}
+              />
+              <Order
+                index={s ? g.subs.indexOf(s) : data.topics.indexOf(g)}
+                length={s ? g.subs.length : data.topics.length}
+                onMove={(i) =>
+                  change('Reordered', (d) =>
+                    s
+                      ? reorder(t(d).subs, g.subs.indexOf(s), i)
+                      : reorder(d.topics, data.topics.indexOf(g), i),
+                  )
+                }
+              />
+              <Icon label={'Remove ' + item.name} onClick={() => remove(g, s)}>
+                <Trash2 />
+              </Icon>
+            </>
+          ) : (
+            <>
+              {s ? (
+                <button className="bare start grow" onClick={edit}>
+                  {s.name}
+                </button>
+              ) : (
+                <button
+                  className="bare start grow"
+                  aria-expanded={on}
+                  onClick={() =>
+                    expand(on ? expanded.filter((x) => x !== g.id) : [...expanded, g.id])
+                  }
+                >
+                  {on ? <ChevronDown /> : <ChevronRight />}
+                  <strong>{g.name}</strong>
+                </button>
+              )}
+              <Rating g={g} s={s} />
+              <Icon label={'Edit ' + item.name} onClick={edit}>
+                <Pencil />
+              </Icon>
+            </>
+          )}
+        </div>
+        {!organize && (
+          <div className="meta">
+            {!s && (
+              <small>
+                {a.rated ? a.score + '/10 average · ' : ''}
+                {a.rated}/{g.subs.length} rated
+              </small>
+            )}
+            {!s &&
+              [
+                g.priority !== 'Unset' && g.priority + ' priority',
+                g.status,
+                g.deadline && 'Due ' + fmt(g.deadline, { dateStyle: 'medium' }),
+              ]
+                .filter(Boolean)
+                .map((v) => (
+                  <button key={String(v)} className="bare accent" onClick={edit}>
+                    {v}
+                  </button>
+                ))}
+            {item.notes && (
+              <button className="bare start preview" onClick={edit}>
+                {plain(item.notes)}
+              </button>
+            )}
+          </div>
+        )}
+        {organize && s && (
+          <select
+            aria-label="Move to topic"
+            value={g.id}
+            onChange={(e) =>
+              change('Moved', (d) => {
+                const dest = e.target.value
+                t(d).subs = t(d).subs.filter((x) => x.id !== s.id)
+                d.topics.find((x) => x.id === dest)!.subs.push(s)
+                for (const task of [...d.tasks, ...d.templates.flatMap((x) => x.tasks)])
+                  if (task.sub === s.id) task.topic = dest
+              })
+            }
+          >
+            {data.topics.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    )
+  }
   return (
     <>
       <div className="pagehead">
         <h1 className="grow">Mastery</h1>
-        <button onClick={() => open({ kind: 'fields', scope: 'Mastery' })}>Properties</button>
-        <button className="primary" onClick={() => open({ kind: 'group' })}>
-          <Plus />
-          Add topic
-        </button>
+        <button onClick={() => manage(!organize)}>{organize ? 'Done' : 'Organize'}</button>
+        <button onClick={() => open({ kind: 'group' })}>Add topic</button>
       </div>
-      <div className="row filters">
-        <input
-          aria-label="Find a topic"
-          placeholder="Find a topic"
-          value={q}
-          onChange={(e) => search(e.target.value)}
-        />
-        <select aria-label="Mastery filter" value={filter} onChange={(e) => set(e.target.value)}>
-          {['All', 'Unrated', 'Below 5', 'Deadlines', 'High priority'].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-      </div>
-      {data.topics.map((g) => {
-        const a = average(g.subs),
-          active = filter !== 'All' || !!q
-        const rows = g.subs.filter(
-          (s) =>
-            (g.name + ' ' + s.name).toLowerCase().includes(q.toLowerCase()) &&
-            (filter === 'All' ||
-              (filter === 'Unrated'
-                ? s.mastery === null
-                : filter === 'Below 5'
-                  ? s.mastery !== null && s.mastery < 5
-                  : filter === 'Deadlines'
-                    ? s.deadline
-                    : s.priority === 'High')),
-        )
-        if (
-          (active && !rows.length && !g.name.toLowerCase().includes(q.toLowerCase())) ||
-          (filter !== 'All' && !rows.length)
-        )
-          return null
-        const visible = active || expanded.includes(g.id)
-        return (
-          <section key={g.id} className="topic">
-            <div className="row tight">
-              <button
-                className="bare grow start"
-                aria-expanded={visible}
-                onClick={() => {
-                  if (active) {
-                    set('All')
-                    search('')
-                  }
-                  show(visible ? expanded.filter((x) => x !== g.id) : [...expanded, g.id])
-                }}
-              >
-                {visible ? <ChevronDown /> : <ChevronRight />}
-                <strong>{g.name}</strong>
-              </button>
-              <div className="score">
-                <b>
-                  {a.score}
-                  {a.rated ? '/10' : ''}
-                </b>
-                <small>
-                  {a.rated} of {g.subs.length} rated
-                </small>
-              </div>
-              <Icon label={'Plan ' + g.name} onClick={() => plan(g)}>
-                <CalendarPlus />
-              </Icon>
-              <Icon label={'Edit ' + g.name} onClick={() => open({ kind: 'group', topic: g })}>
-                <Pencil />
-              </Icon>
-            </div>
-            {visible && (
-              <>
-                <TopicTable g={g} rows={rows} plan={plan} />
+      <p className="hint">
+        {organize
+          ? 'Rename, move or remove topics and subtopics.'
+          : 'Enter confidence from 0 to 10. Leave a topic blank to show the subtopic average.'}
+      </p>
+      {data.topics.map((g) => (
+        <section key={g.id} className="topic">
+          {row(g)}
+          {(organize || expanded.includes(g.id)) && (
+            <>
+              {g.subs.map((s) => row(g, s))}
+              <div className="row wrap">
                 <button className="bare accent" onClick={() => open({ kind: 'sub', group: g.id })}>
-                  <Plus />
                   Add subtopic
                 </button>
-              </>
-            )}
-          </section>
-        )
-      })}
-      <p className="hint">
-        Mastery averages include all rated subtopics, including zero. Blank ratings are excluded.
-      </p>
+                <button
+                  className="bare accent"
+                  onClick={() =>
+                    open({
+                      kind: 'task',
+                      task: fresh(data.prefs, today, 'custom', {
+                        title: 'Practice ' + g.name,
+                        topic: g.id,
+                      }),
+                    })
+                  }
+                >
+                  <CalendarPlus />
+                  Plan study
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      ))}
     </>
   )
 }
-function TopicTable({
-  g,
-  rows,
-  plan,
-}: {
-  g: Topic
-  rows: Sub[]
-  plan: (g: Topic, s: Sub) => void
-}) {
-  const { data } = useStore(),
-    { open } = useNav()
-  const columns: ColumnDef<Sub>[] = [
-    { accessorKey: 'name', header: 'Subtopic' },
-    { accessorKey: 'mastery', header: 'Mastery' },
-    ...(['status', 'priority', 'deadline', 'theory', 'last'] as const)
-      .filter(
-        (k) =>
-          !data.hide.includes(k === 'last' ? 'Last reviewed' : k[0].toUpperCase() + k.slice(1)),
-      )
-      .map((k) => ({
-        accessorKey: k,
-        header: k === 'last' ? 'Last reviewed' : k[0].toUpperCase() + k.slice(1),
-      })),
-    ...data.columns
-      .filter((c) => c.scope === 'Mastery' && !c.hidden)
-      .map((c) => ({ id: c.id, header: c.name, accessorFn: (s: Sub) => s.extra[c.id] })),
-  ]
-  const table = useReactTable({
-    data: rows,
-    columns,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-  })
-  return (
-    <div className="scroll">
-      <table>
-        <thead>
-          <tr>
-            {table.getFlatHeaders().map((h) => (
-              <th key={h.id}>
-                <button className="bare" onClick={h.column.getToggleSortingHandler()}>
-                  {String(h.column.columnDef.header)}{' '}
-                  {h.column.getIsSorted() === 'asc' ? '↑' : h.column.getIsSorted() ? '↓' : ''}
-                </button>
-              </th>
-            ))}
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => {
-            const s = row.original
-            const edit = () => open({ kind: 'sub', group: g.id, sub: s })
-            const patch = (p: Partial<Sub>) =>
-              change(
-                'Topic updated',
-                (d) =>
-                  Object.assign(
-                    d.topics.find((t) => t.id === g.id)!.subs.find((x) => x.id === s.id)!,
-                    p,
-                  ),
-                true,
-              )
-            return (
-              <tr key={s.id}>
-                {row.getVisibleCells().map((cell) => {
-                  const k = cell.column.id,
-                    col = data.columns.find((c) => c.id === k)
-                  const choices =
-                    k === 'status'
-                      ? ['Not started', 'In progress', 'Needs review', 'Ready']
-                      : k === 'priority'
-                        ? ['Unset', 'Low', 'Medium', 'High']
-                        : ['Not started', 'Reading', 'Complete']
-                  const v = String(cell.getValue() ?? '')
-                  return (
-                    <td key={k}>
-                      {k === 'name' ? (
-                        <button className="bare start" onClick={edit}>
-                          {s.name}
-                        </button>
-                      ) : col ? (
-                        <Value
-                          col={col}
-                          value={v}
-                          set={(x) => patch({ extra: { ...s.extra, [k]: x } })}
-                        />
-                      ) : k === 'mastery' ? (
-                        <select
-                          aria-label={s.name + ' mastery'}
-                          value={v}
-                          onChange={(e) =>
-                            patch({ mastery: e.target.value === '' ? null : +e.target.value })
-                          }
-                        >
-                          <option value="">—</option>
-                          {Array.from({ length: 11 }, (_, n) => (
-                            <option key={n}>{n}</option>
-                          ))}
-                        </select>
-                      ) : k === 'deadline' || k === 'last' ? (
-                        <input
-                          type="date"
-                          aria-label={s.name + ' ' + k}
-                          value={v}
-                          onChange={(e) => {
-                            if (e.target.value.length <= 10) patch({ [k]: e.target.value })
-                          }}
-                        />
-                      ) : (
-                        <select
-                          aria-label={s.name + ' ' + k}
-                          value={v}
-                          onChange={(e) => patch({ [k]: e.target.value })}
-                        >
-                          {choices.map((x) => (
-                            <option key={x}>{x}</option>
-                          ))}
-                        </select>
-                      )}
-                    </td>
-                  )
-                })}
-                <td>
-                  <div className="row tight">
-                    <Icon label={'Plan ' + s.name} onClick={() => plan(g, s)}>
-                      <CalendarPlus />
-                    </Icon>
-                    <Icon label={'Edit ' + s.name} onClick={edit}>
-                      <Pencil />
-                    </Icon>
-                  </div>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
 export function GroupEditor({ topic }: { topic?: Topic }) {
-  const { data } = useStore(),
-    { close } = useNav(),
-    [name, set] = useState(topic?.name || '')
-  const idx = data.topics.findIndex((t) => t.id === topic?.id)
+  const { close } = useNav()
+  const [g, set] = useState<Topic>(
+    () =>
+      topic || {
+        name: '',
+        id: uid(),
+        subs: [],
+        notes: '',
+        mastery: null,
+        deadline: '',
+        priority: 'Unset',
+        status: 'Not started',
+      },
+  )
   return (
-    <Sheet title={topic ? 'Edit topic' : 'Add topic'}>
+    <Sheet title={topic?.name || 'New topic'}>
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
+          if (!g.name.trim()) return
           change('Topic saved', (d) => {
-            if (topic) d.topics[idx].name = name.trim()
-            else d.topics.push({ id: uid(), name: name.trim(), subs: [] })
+            const saved = { ...g, name: g.name.trim() }
+            if (topic) d.topics[d.topics.findIndex((x) => x.id === g.id)] = saved
+            else d.topics.push(saved)
           })
           close()
         }}
       >
-        <Field label="Topic name">
-          <input required value={name} onChange={(e) => set(e.target.value)} />
-        </Field>
-        {topic && (
-          <>
-            <div className="row">
-              Position {idx + 1}
-              <Order
-                index={idx}
-                length={data.topics.length}
-                onMove={(i) => change('Topic reordered', (d) => reorder(d.topics, idx, i))}
-              />
-            </div>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => {
-                change('Topic and subtopics removed', (d) => {
-                  d.topics.splice(idx, 1)
-                  updateLinks(d, topic.id)
-                })
-                close()
-              }}
-            >
-              <Trash2 />
-              Delete topic and {topic.subs.length} subtopics
-            </button>
-            <small>Linked assignments stay on your calendar.</small>
-          </>
+        {!topic && (
+          <input
+            required
+            placeholder="Topic name"
+            value={g.name}
+            onChange={(e) => set({ ...g, name: e.target.value })}
+          />
         )}
-        <Save disabled={!name.trim()} />
+        <Select
+          label="Priority"
+          items={['Unset', 'Low', 'Medium', 'High']}
+          value={g.priority}
+          set={(v) => set({ ...g, priority: v as Topic['priority'] })}
+        />
+        <Select
+          label="Preparation"
+          items={['Not started', 'In progress', 'Needs review', 'Ready']}
+          value={g.status}
+          set={(v) => set({ ...g, status: v as Topic['status'] })}
+        />
+        <DateField
+          label="Deadline"
+          optional
+          value={g.deadline}
+          set={(deadline) => set({ ...g, deadline })}
+        />
+        <Notes value={g.notes} set={(notes) => set({ ...g, notes })} />
+        {g.subs
+          .filter((s) => s.notes)
+          .map((s) => (
+            <div className="preview" key={s.id}>
+              <b>{s.name}</b> · {plain(s.notes)}
+            </div>
+          ))}
+        <button className="primary">Save changes</button>
       </form>
     </Sheet>
   )
 }
 export function SubEditor({ group, sub }: { group: string; sub?: Sub }) {
-  const { data } = useStore(),
-    { close } = useNav()
-  const [dest, pick] = useState(group),
-    [s, set] = useState(sub || blankSub(''))
-  const g = data.topics.find((t) => t.id === group)!,
-    i = g.subs.findIndex((x) => x.id === s.id)
+  const { close } = useNav()
+  const [s, set] = useState(() => sub || blankSub(''))
   return (
-    <Sheet title={sub ? 'Edit subtopic' : 'Add subtopic'}>
+    <Sheet title={sub?.name || 'New subtopic'}>
       <form
         className="stack"
         onSubmit={(e) => {
           e.preventDefault()
-          change('Subtopic saved', (d) => {
-            const old = d.topics.find((t) => t.id === group)!.subs,
-              target = d.topics.find((t) => t.id === dest)!.subs
-            const item = { ...s, name: s.name.trim() }
-            if (sub && dest === group) old[i] = item
-            else {
-              if (sub) {
-                old.splice(i, 1)
-                updateLinks(d, group, s.id, dest)
-              }
-              target.push(item)
-            }
+          if (!s.name.trim()) return
+          change('Saved', (d) => {
+            const a = d.topics.find((x) => x.id === group)!.subs
+            if (sub) a.find((x) => x.id === s.id)!.notes = s.notes
+            else a.push({ ...s, name: s.name.trim() })
           })
           close()
         }}
       >
-        <Field label="Subtopic name">
-          <input required value={s.name} onChange={(e) => set({ ...s, name: e.target.value })} />
-        </Field>
-        <Field label="Parent topic">
-          <select value={dest} onChange={(e) => pick(e.target.value)}>
-            {data.topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <div className="fields">
-          <Select
-            label="Theory"
-            value={s.theory}
-            items={['Not started', 'Reading', 'Complete']}
-            set={(v) => set({ ...s, theory: v as Sub['theory'] })}
+        {!sub && (
+          <input
+            required
+            placeholder="Subtopic name"
+            value={s.name}
+            onChange={(e) => set({ ...s, name: e.target.value })}
           />
-          <Select
-            label="Preparation"
-            value={s.status}
-            items={['Not started', 'In progress', 'Needs review', 'Ready']}
-            set={(v) => set({ ...s, status: v as Sub['status'] })}
-          />
-        </div>
-        <Select
-          label="Priority"
-          value={s.priority}
-          items={['Unset', 'Low', 'Medium', 'High']}
-          set={(v) => set({ ...s, priority: v as Sub['priority'] })}
-        />
-        <div className="fields">
-          <DateField
-            label="Deadline"
-            value={s.deadline}
-            optional
-            set={(deadline) => set({ ...s, deadline })}
-          />
-          <DateField
-            label="Last reviewed"
-            value={s.last}
-            optional
-            set={(last) => set({ ...s, last })}
-          />
-        </div>
-        <Notes value={s.notes} set={(notes) => set({ ...s, notes })} />
-        <Extra scope="Mastery" value={s.extra} set={(extra) => set({ ...s, extra })} />
-        {sub && (
-          <>
-            <div className="row">
-              Position {i + 1}
-              <Order
-                index={i}
-                length={g.subs.length}
-                onMove={(j) =>
-                  change('Subtopic reordered', (d) =>
-                    reorder(d.topics.find((x) => x.id === group)!.subs, i, j),
-                  )
-                }
-              />
-            </div>
-            <button
-              className="danger"
-              type="button"
-              onClick={() => {
-                change('Subtopic removed', (d) => {
-                  d.topics.find((t) => t.id === group)!.subs.splice(i, 1)
-                  updateLinks(d, group, s.id)
-                })
-                close()
-              }}
-            >
-              <Trash2 />
-              Delete subtopic
-            </button>
-          </>
         )}
-        <Save disabled={!s.name.trim()} />
+        <Notes value={s.notes} set={(notes) => set({ ...s, notes })} />
+        <button className="primary">Save changes</button>
       </form>
     </Sheet>
   )

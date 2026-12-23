@@ -35,16 +35,12 @@ export type Panel =
   | { kind: 'group'; topic?: Topic }
   | { kind: 'sub'; group: string; sub?: Sub }
   | { kind: 'dates'; item: Task | Template; move?: boolean; date: string }
-  | { kind: 'templates'; date: string }
-  | { kind: 'template'; id?: string }
   | { kind: 'papers' }
   | { kind: 'targets'; date: string }
-  | { kind: 'search' }
-  | { kind: 'fields'; scope: 'Tasks' | 'Mastery' }
   | { kind: 'restore'; data?: Data }
   | { kind: 'examDate' }
 
-export type Page = 'Today' | 'Calendar' | 'Mastery' | 'Tasks' | 'Preply' | 'Settings'
+export type Page = 'Today' | 'Calendar' | 'Mastery' | 'Preply' | 'Settings'
 export const Nav = createContext({
   open: (_p: Panel) => {},
   close: () => {},

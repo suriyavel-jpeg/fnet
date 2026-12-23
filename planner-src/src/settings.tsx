@@ -1,10 +1,8 @@
-import { SyncControl } from './sync'
 import { useState } from 'react'
 import { Download, Undo2 } from 'lucide-react'
 import { migrate, initial, type Data, type View } from './model'
-import { backup, change, useStore, replace, undo, setSync } from './store'
+import { backup, change, useStore, replace, undo } from './store'
 import { useNav, Sheet, Field, Select, DateField, Num, Save } from './ui'
-import { Templates } from './planning'
 export function Settings() {
   const { data, undoLabel } = useStore(),
     { open } = useNav(),
@@ -39,16 +37,12 @@ export function Settings() {
         <div className="stack">
           <section className="panel stack">
             <h2>Preferences</h2>
-            <SyncControl />
             <Select
               label="Start page"
               value={p.start}
-              items={['Today', 'Calendar', 'Tasks']}
+              items={['Today', 'Calendar']}
               set={(start) => update({ start: start as typeof p.start })}
             />
-            <button onClick={() => open({ kind: 'fields', scope: 'Tasks' })}>
-              Task properties
-            </button>
             <DateField
               label="F=ma exam date"
               value={p.exam}
@@ -84,10 +78,7 @@ export function Settings() {
               />
               Show optional suggestions
             </label>
-            <small>
-              Show review ideas when sync is on, plus missing agendas and exam reviews within seven
-              days.
-            </small>
+            <small>Flag missing agendas and exam reviews within seven days.</small>
             {data.hidden.length > 0 && (
               <button onClick={() => change('Suggestions restored', (d) => (d.hidden = []))}>
                 Restore dismissed suggestions
@@ -98,14 +89,10 @@ export function Settings() {
         </div>
         <div className="stack">
           <section className="panel stack">
-            <h2>Daily templates</h2>
-            <Templates />
-          </section>
-          <section className="panel stack">
             <h2>Backup & restore</h2>
             <p>
-              Saved in this browser only. Data won’t sync across devices. Export before switching
-              browsers or clearing site data. Keep backups private, including your tutoring notes.
+              Saved in this browser only. Export before switching browsers or clearing site data.
+              Keep backups private, including your tutoring notes.
             </p>
             <button onClick={backup}>
               <Download />
@@ -150,9 +137,7 @@ function Defaults() {
       }}
     >
       <h2>Assignment defaults</h2>
-      <small>
-        Used for new study assignments. Templates and existing tasks keep their own targets.
-      </small>
+      <small>Used for new study assignments. Existing tasks keep their own targets.</small>
       <div className="fields">
         <Num label="Minutes" value={minutes} set={M} required />
         <Num label="Reattempts" value={retry} set={R} required />
@@ -191,7 +176,6 @@ export function Restore({ data }: { data?: Data }) {
           <button
             className="danger"
             onClick={() => {
-              if (!data) setSync(false)
               replace(data || initial(), data ? 'Backup restored' : 'Planner reset')
               close()
               go('Today')

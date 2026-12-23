@@ -1,9 +1,8 @@
 import { Notes, plain, appendText } from './notes'
-import { Extra } from './fields'
 import { useState } from 'react'
 import { Plus, Trash2, Copy, CalendarClock, Pencil, Ellipsis, Star, X } from 'lucide-react'
 import { fresh, copies, uid, statuses, type Task, type Data, type Paper } from './model'
-import { time, duration, fmt, add, diff, iso } from './dates'
+import { duration, fmt, add, diff, iso } from './dates'
 import { useStore, change } from './store'
 import {
   useNav,
@@ -93,14 +92,12 @@ export function TaskRow({ t, tasks, template }: { t: Task; tasks: Task[]; templa
             <span>{t.title}</span>
             <small>
               {[
-                t.syncKey ? 'Sync' : '',
                 t.list,
                 t.event ? 'Event' : '',
                 t.type === 'session' ? 'Preply' : '',
                 t.type === 'review' ? 'Exam review' : '',
                 t.due ? 'Due ' + fmt(t.due) : '',
                 sub,
-                time(t.time),
                 t.minutes ? duration(t.minutes) : '',
                 t.type === 'exam'
                   ? [t.year, t.paper, t.questions + ' questions'].filter(Boolean).join(' ')
@@ -178,18 +175,6 @@ export function TaskRow({ t, tasks, template }: { t: Task; tasks: Task[]; templa
           >
             Rename
           </button>
-          {t.syncKey && (
-            <button
-              onClick={() =>
-                change('Kept in your plan', (d) => {
-                  d.hidden.push(t.syncKey)
-                  d.tasks.find((x) => x.id === t.id)!.syncKey = ''
-                })
-              }
-            >
-              Keep in my plan
-            </button>
-          )}
           <button onClick={edit}>
             <Pencil />
             Edit
@@ -275,7 +260,6 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
     'Topic',
     'List',
     'Subtasks',
-    'Study blocks',
     'Repeat',
     'Exam',
     'Preply',
@@ -304,7 +288,7 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
     if (t.min != null && t.stretch != null && t.min > t.stretch)
       return warn('Stretch must be at least the minimum.')
     if (!template && !t.date && (t.time || repeat || session || exam || t.event))
-      return warn('Choose a scheduled date or clear the time.')
+      return warn('Choose a date.')
     if (repeat && (!until || until < t.date || diff(t.date, until) / repeat > 365))
       return warn('Choose an end date within 366 occurrences.')
     const final = {
@@ -316,40 +300,30 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
       updated: new Date().toISOString(),
     }
     if (repeat) final.series = uid()
-    change(
-      existing
-        ? 'Changes saved'
-        : template
-          ? 'Template updated'
-          : t.syncKey
-            ? 'Added to Sync plan'
-            : 'Added',
-      (d) => {
-        const items = list(d, template),
-          idx = items.findIndex((x) => x.id === t.id)
-        if (task.syncKey && !final.syncKey) d.hidden.push(task.syncKey)
-        if (idx < 0) items.push(final)
-        else items[idx] = final
-        if (apply && task.series)
-          for (const other of items.filter((x) => x.series === task.series && x.id !== t.id)) {
-            Object.assign(other, {
-              title: final.title,
-              time: final.time,
-              minutes: final.minutes,
-              color: final.color,
-              list: final.list,
-              updated: final.updated,
-            })
-          }
-        if (repeat)
-          for (let i = repeat; i <= diff(t.date, until); i += repeat)
-            items.push({
-              ...copies([final], add(t.date, i))[0],
-              series: final.series,
-              due: t.due ? add(t.due, i) : '',
-            })
-      },
-    )
+    change(existing ? 'Changes saved' : template ? 'Template updated' : 'Added', (d) => {
+      const items = list(d, template),
+        idx = items.findIndex((x) => x.id === t.id)
+      if (idx < 0) items.push(final)
+      else items[idx] = final
+      if (apply && task.series)
+        for (const other of items.filter((x) => x.series === task.series && x.id !== t.id)) {
+          Object.assign(other, {
+            title: final.title,
+            time: final.time,
+            minutes: final.minutes,
+            color: final.color,
+            list: final.list,
+            updated: final.updated,
+          })
+        }
+      if (repeat)
+        for (let i = repeat; i <= diff(t.date, until); i += repeat)
+          items.push({
+            ...copies([final], add(t.date, i))[0],
+            series: final.series,
+            due: t.due ? add(t.due, i) : '',
+          })
+    })
     close()
     if (next) open({ kind: 'task', task: follow(data.prefs, final), template })
   }
@@ -358,13 +332,11 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
       title={
         existing
           ? 'Edit ' + (t.event ? 'event' : 'task')
-          : t.syncKey
-            ? 'Review suggestion'
-            : session
-              ? 'Preply session'
-              : exam
-                ? 'Practice exam'
-                : 'Create'
+          : session
+            ? 'Preply session'
+            : exam
+              ? 'Practice exam'
+              : 'Create'
       }
     >
       <form
@@ -374,14 +346,6 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
           save((e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'next')
         }}
       >
-        {t.syncKey && (
-          <div className="inset">
-            <p>Visible only with Performance sync. Your manual plan stays unchanged.</p>
-            <button type="button" onClick={() => patch({ syncKey: '' })}>
-              Keep in my plan
-            </button>
-          </div>
-        )}
         <input
           autoFocus
           className="bigtitle"
@@ -428,9 +392,6 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
                 set={(date) => patch({ date, ...(!date ? { time: '' } : {}) })}
               />
             )}
-            <Field label="Start">
-              <input type="time" value={t.time} onChange={(e) => patch({ time: e.target.value })} />
-            </Field>
             <Num label="Minutes" value={minutes} set={setMinutes} min={t.time ? 1 : 0} required />
           </div>
         )}
@@ -654,63 +615,10 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
             </button>
           </div>
         )}
-        {!template && show('Study blocks', !!t.blocks.length) && (
-          <div className="stack small">
-            <b>Additional study blocks</b>
-            {t.blocks.map((b) => {
-              const update = (p: Partial<typeof b>) =>
-                patch({ blocks: t.blocks.map((z) => (z === b ? { ...b, ...p } : z)) })
-              return (
-                <div key={b.id} className="row wrap">
-                  <DateField value={b.date} set={(date) => update({ date })} />
-                  <Field label="Time">
-                    <input
-                      type="time"
-                      required
-                      value={b.time}
-                      onChange={(e) => update({ time: e.target.value })}
-                    />
-                  </Field>
-                  <Num
-                    label="Minutes"
-                    value={b.minutes || null}
-                    set={(n) => update({ minutes: n || 0 })}
-                    required
-                    min={1}
-                  />
-                  <Icon
-                    label="Remove block"
-                    onClick={() => patch({ blocks: t.blocks.filter((x) => x !== b) })}
-                  >
-                    <X />
-                  </Icon>
-                </div>
-              )
-            })}
-            <button
-              type="button"
-              onClick={() =>
-                patch({
-                  blocks: [
-                    ...t.blocks,
-                    {
-                      id: uid(),
-                      date: t.date || iso(),
-                      time: t.time || '10:00',
-                      minutes: t.minutes || 30,
-                    },
-                  ],
-                })
-              }
-            >
-              + Study block
-            </button>
-          </div>
-        )}
         {!template && t.series && (
           <label className="row">
             <input type="checkbox" checked={apply} onChange={(e) => all(e.target.checked)} />
-            Apply title, time, duration, list and color to the series
+            Apply title, duration, list and color to the series
           </label>
         )}
         {!template && !t.series && show('Repeat', false) && (
@@ -746,7 +654,6 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
               <option key={x}>{x}</option>
             ))}
         </select>
-        <Extra scope="Tasks" value={t.extra} set={(extra) => patch({ extra })} />
         {existing && !template && (
           <label className="row">
             <input
@@ -772,9 +679,7 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
             </Icon>
           )}
           <span className="grow" />
-          <button className="primary">
-            {existing ? 'Save changes' : t.syncKey ? 'Add to Sync plan' : 'Save'}
-          </button>
+          <button className="primary">{existing ? 'Save changes' : 'Save'}</button>
           {(session || exam) && (
             <button value="next">Save + {exam ? 'plan review' : 'follow-up'}</button>
           )}

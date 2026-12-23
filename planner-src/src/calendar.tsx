@@ -1,38 +1,36 @@
 import { useEffect, useState, useRef } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGrid from '@fullcalendar/daygrid'
-import timeGrid from '@fullcalendar/timegrid'
 import listPlugin from '@fullcalendar/list'
 import interaction, { Draggable } from '@fullcalendar/interaction'
 import type { EventInput, EventApi } from '@fullcalendar/core'
 import { ChevronLeft, ChevronRight, Plus, Files, PanelLeft, CalendarClock } from 'lucide-react'
 import { fresh, copies, stats, blankDay, type Task, type View } from './model'
-import { iso, add, diff, month, fmt, full, span, time, duration } from './dates'
+import { iso, add, diff, month, fmt, full, span, duration } from './dates'
 import { change, useStore } from './store'
 import { useNav, Icon, Sheet } from './ui'
 import { move, follow } from './tasks'
-import { deadlines } from './topics'
+import { deadlines, TopicNotes } from './topics'
 import { Mini, AddButtons, type DateProps } from './day'
 import { Quick, Rows } from './lists'
 import { Notes } from './notes'
-const plugins = [dayGrid, timeGrid, listPlugin, interaction]
+const plugins = [dayGrid, listPlugin, interaction]
 const names = {
   Month: 'dayGridMonth',
-  Week: 'timeGridWeek',
-  Day: 'timeGridDay',
+  Week: 'dayGridWeek',
+  Day: 'dayGridDay',
   Agenda: 'listWeek',
 }
 const hm = (d: Date) => d.toTimeString().slice(0, 5)
 const mins = (a: Date, b: Date) => Math.max(1, Math.round((+b - +a) / 60000))
 function taskEvent(t: Task, block?: Task['blocks'][number]): EventInput {
   const b = block || t,
-    start = b.date + (b.time ? 'T' + b.time : '')
+    start = b.date
   return {
     id: b.id,
-    title: (t.done ? '✓ ' : t.syncKey ? '↻ ' : t.event ? '' : '□ ') + t.title,
+    title: (t.done ? '✓ ' : t.event ? '' : '□ ') + t.title,
     start,
-    allDay: !b.time,
-    end: b.time ? new Date(+new Date(start) + 60000 * (b.minutes || 30)) : undefined,
+    allDay: true,
     backgroundColor: t.done ? '#444' : t.color,
     borderColor: 'transparent',
     extendedProps: { task: t, block: block?.id },
@@ -44,8 +42,7 @@ export function Calendar({ date, pick }: DateProps) {
   const [view, set] = useState<View>(data.prefs.view),
     [sidebar, show] = useState(innerWidth > 850),
     [mobile, narrow] = useState(innerWidth < 760)
-  const [current, setList] = useState(''),
-    [hour, limit] = useState(6)
+  const [current, setList] = useState('')
   const ref = useRef<FullCalendar>(null),
     side = useRef<HTMLDivElement>(null)
   const week = span(date, data.prefs.sunday)
@@ -101,7 +98,7 @@ export function Calendar({ date, pick }: DateProps) {
       start: x.sub.deadline,
       editable: false,
       backgroundColor: '#78468f',
-      extendedProps: { topic: x },
+      extendedProps: { topic: x, deadlineFirst: 1 },
     }),
   )
   events.push({
@@ -141,11 +138,6 @@ export function Calendar({ date, pick }: DateProps) {
       if (!e.allDay && e.end) target.minutes = mins(start, e.end)
     })
   }
-  const earlier = tasks
-    .flatMap((t) => [t, ...t.blocks])
-    .filter((t) => t.time && week.includes(t.date))
-    .map((t) => Number(t.time.slice(0, 2)))
-  const start = Math.min(hour, ...earlier)
   return (
     <>
       <div className="pagehead">
@@ -157,7 +149,7 @@ export function Calendar({ date, pick }: DateProps) {
         <AddButtons date={date} />
       </div>
       <div className="calendarbar row wrap">
-        <Icon label="Tasks panel" aria-pressed={sidebar} onClick={() => show(!sidebar)}>
+        <Icon label="Calendar sidebar" aria-pressed={sidebar} onClick={() => show(!sidebar)}>
           <PanelLeft />
         </Icon>
         <button onClick={() => pick(today)}>Today</button>
@@ -198,7 +190,7 @@ export function Calendar({ date, pick }: DateProps) {
             <div ref={side}>
               <h2>Unscheduled</h2>
               <Quick list={current} />
-              <small>Drag to a slot or open a task to schedule.</small>
+              <small>Drag to a date or open a task to schedule.</small>
               {tasks
                 .filter((t) => !t.date && !t.done)
                 .map((t) => (
@@ -214,14 +206,6 @@ export function Calendar({ date, pick }: DateProps) {
                   </button>
                 ))}
             </div>
-            <label className="row">
-              <input
-                type="checkbox"
-                checked={!hour}
-                onChange={(e) => limit(e.target.checked ? 0 : 6)}
-              />
-              Show midnight to 6 am
-            </label>
             <button onClick={() => edit(fresh(data.prefs, date, 'exam'))}>+ Practice exam</button>
             <button onClick={() => edit(fresh(data.prefs, date, 'session'))}>
               + Preply session
@@ -229,7 +213,7 @@ export function Calendar({ date, pick }: DateProps) {
           </aside>
         )}
         <section>
-          {view === 'Week' && mobile ? (
+          {view === 'Day' ? null : view === 'Week' && mobile ? (
             <div className="stack">
               {week.map((d) => {
                 const a = stats(data, d)
@@ -261,10 +245,15 @@ export function Calendar({ date, pick }: DateProps) {
                           onClick={() => {
                             pick(d)
                             if (ev.extendedProps?.task) edit(ev.extendedProps.task)
+                            else if (ev.extendedProps?.topic)
+                              open({ kind: 'group', topic: ev.extendedProps.topic.group })
                             else set('Day')
                           }}
                         >
-                          {time(String(ev.start).slice(11))} {ev.title}
+                          {ev.title}
+                          {ev.extendedProps?.topic && (
+                            <TopicNotes topic={ev.extendedProps.topic.group} />
+                          )}
                         </button>
                       ))}
                   </div>
@@ -280,19 +269,15 @@ export function Calendar({ date, pick }: DateProps) {
               headerToolbar={false}
               firstDay={data.prefs.sunday ? 0 : 1}
               height="auto"
-              slotMinTime={String(start).padStart(2, '0') + ':00:00'}
-              slotDuration="00:30:00"
-              snapDuration="00:15:00"
-              allDayText="Any time"
-              dayMaxEvents={3}
+              dayMaxEvents={view === 'Month' ? 3 : false}
+              eventDurationEditable={false}
               editable
               droppable
-              selectable
-              selectMirror
-              nowIndicator
               navLinks
               fixedWeekCount={false}
               events={events}
+              eventOrder="-deadlineFirst,title"
+              eventOrderStrict
               dayHeaderContent={(arg) => {
                 if (view !== 'Week') return arg.text
                 const a = stats({ ...data, tasks }, iso(arg.date))
@@ -324,7 +309,7 @@ export function Calendar({ date, pick }: DateProps) {
               eventClick={(i) => {
                 const p = i.event.extendedProps
                 if (p.task) edit(p.task)
-                else if (p.topic) open({ kind: 'sub', ...p.topic })
+                else if (p.topic) open({ kind: 'group', topic: p.topic.group })
                 else open({ kind: 'examDate' })
               }}
               eventDrop={(i) => relocate(i.event)}
@@ -342,6 +327,39 @@ export function Calendar({ date, pick }: DateProps) {
           {view === 'Day' && (
             <div className="stack daylist">
               <h2>Day checklist</h2>
+              {deadlines(data)
+                .filter((x) => x.sub.deadline === date)
+                .map(({ group }) => (
+                  <div key={group.id}>
+                    <button
+                      className="bare accent"
+                      onClick={() => open({ kind: 'group', topic: group })}
+                    >
+                      Due · {group.name}
+                    </button>
+                    <TopicNotes topic={group} />
+                  </div>
+                ))}
+              {events
+                .filter(
+                  (x) =>
+                    String(x.start) === date &&
+                    !x.extendedProps?.topic &&
+                    (!x.id || x.extendedProps?.block),
+                )
+                .map((e, i) => (
+                  <button
+                    className="bare start"
+                    key={i}
+                    onClick={() =>
+                      e.extendedProps?.task
+                        ? edit(e.extendedProps.task)
+                        : open({ kind: 'examDate' })
+                    }
+                  >
+                    {e.title}
+                  </button>
+                ))}
               <Rows tasks={tasks.filter((t) => t.date === date)} />
               <Quick date={date} />
               <Notes
@@ -453,7 +471,7 @@ export function Preply() {
                       {t.title} {t.tutor}
                     </b>
                     <small>
-                      {t.date && full(t.date)} · {time(t.time)} {duration(t.minutes)}
+                      {t.date && full(t.date)} · {duration(t.minutes)}
                     </small>
                   </div>
                   <button onClick={() => open({ kind: 'task', task: t })}>Edit session</button>

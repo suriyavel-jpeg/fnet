@@ -1,4 +1,3 @@
-import { visibleTasks } from './performance'
 import { openDB } from 'idb'
 import { useSyncExternalStore } from 'react'
 import { initial, migrate, uid, type Data } from './model'
@@ -7,30 +6,6 @@ const db = openDB('fma-preparation', 1, {
   upgrade(db) {
     db.createObjectStore('plans')
   },
-})
-const syncPref = 'fnet.planner.sync'
-function getSync() {
-  try {
-    return localStorage.getItem(syncPref) === 'on'
-  } catch {
-    return false
-  }
-}
-let sync = getSync()
-export function setSync(value: boolean) {
-  sync = value
-  try {
-    localStorage.setItem(syncPref, value ? 'on' : 'off')
-  } catch {
-    flash('Preference applies to this tab only')
-  }
-  emit()
-}
-window.addEventListener('storage', (e) => {
-  if (e.key === syncPref || !e.key) {
-    sync = getSync()
-    emit()
-  }
 })
 let revision: string | undefined
 let saving = Promise.resolve(),
@@ -43,9 +18,8 @@ let history: { before: Data; label: string; at: number }[] = []
 let listeners = new Set<() => void>()
 function snapshot() {
   return {
+    data: state,
     canRedo: !!future.length,
-    sync,
-    data: !state || sync ? state : { ...state, tasks: visibleTasks(state.tasks, sync) },
     notice,
     fault,
     pending,

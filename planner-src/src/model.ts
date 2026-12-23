@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { iso } from './dates'
 export const kinds = {
   hrk: 'HRK reading',
   learn: 'Fnet explanations',
@@ -23,7 +22,7 @@ const str = z.string(),
   day = z.iso.date(),
   count = z.number().int().min(0).max(99999),
   opt = count.nullable(),
-  rating = z.number().int().min(0).max(10).nullable()
+  rating = z.number().min(0).max(10).nullable()
 const url = z.union([
   z.literal(''),
   z.url({ protocol: /^https?$/ }).refine((x) => /^https?:\/\//i.test(x)),
@@ -101,7 +100,7 @@ export const statuses = [
   'Previously exposed',
 ] as const
 const schema = z.object({
-  version: z.literal(2),
+  version: z.literal(3),
   lists: z.array(name).default([]),
   columns: z
     .array(
@@ -117,7 +116,18 @@ const schema = z.object({
     .default([]),
   hide: z.array(str).default([]),
   tasks: z.array(taskSchema),
-  topics: z.array(z.object({ id: ID, name, subs: z.array(subSchema) })),
+  topics: z.array(
+    z.object({
+      id: ID,
+      name,
+      mastery: rating.default(null),
+      priority: subSchema.shape.priority.default('Unset'),
+      status: subSchema.shape.status.default('Not started'),
+      deadline: subSchema.shape.deadline.default(''),
+      notes: str.default(''),
+      subs: z.array(subSchema),
+    }),
+  ),
   templates: z.array(z.object({ id: ID, name, tasks: z.array(taskSchema) })),
   papers: z.array(
     z.object({ id: ID, year: str.regex(/^\d{4}$/), paper: str, status: z.enum(statuses) }),
@@ -177,7 +187,51 @@ export function migrate(raw: unknown): Data {
     }
     return migrate(legacy)
   }
-  if (upgraded.version !== 2) throw Error('Unsupported backup version.')
+  if (upgraded.version === 2) {
+    const v = structuredClone(upgraded) as any
+    v.version = 3
+    const rename = new Map(
+      Object.entries({
+        Kinematics: 'Kinematics',
+        'Newtonian dynamics': "Newton's laws & statics",
+        'Work and energy': 'Work, energy & power',
+        'Momentum and center of mass': 'Momentum & collisions',
+        Rotation: 'Rotational dynamics',
+        Oscillations: 'Oscillations & SHM',
+        Gravitation: 'Gravitation & orbits',
+        Fluids: 'Fluids',
+        'Mathematical techniques': 'Dimensional analysis & data',
+      }),
+    )
+    for (const t of v.topics) {
+      for (const s of t.subs)
+        if (s.deadline) {
+          const text = 'Previous subtopic deadline · ' + s.deadline
+          try {
+            const doc = JSON.parse(s.notes)
+            if (doc.type !== 'doc') throw Error()
+            doc.content.push({ type: 'paragraph', content: [{ type: 'text', text }] })
+            s.notes = JSON.stringify(doc)
+          } catch {
+            s.notes = [s.notes, text].filter(Boolean).join('\n')
+          }
+        }
+      t.name = rename.get(t.name) ?? t.name
+      if (t.name === 'Experimental techniques') {
+        const target = v.topics.find((x: Topic) => x.name === 'Dimensional analysis & data')
+        if (target && target !== t) {
+          target.subs.push(...t.subs)
+          for (const a of [...v.tasks, ...v.templates.flatMap((x: Template) => x.tasks)])
+            if (a.topic === t.id) a.topic = target.id
+          v.topics = v.topics.filter((x: Topic) => x !== t)
+        }
+      }
+    }
+    if (v.prefs.start === 'Tasks') v.prefs.start = 'Today'
+    for (const task of v.tasks) task.syncKey = ''
+    return migrate(v)
+  }
+  if (upgraded.version !== 3) throw Error('Unsupported backup version.')
   const r = schema.safeParse(upgraded)
   if (!r.success) throw Error('Invalid backup near ' + r.error.issues[0].path.join('.') + '.')
   const d = r.data,
@@ -353,16 +407,8 @@ export function initial(): Data {
     tips: true,
     links: [],
   }
-  function template(name: string, ...items: [Kind, number, number?, number?][]) {
-    const tasks = items.map(([type, minutes, min, stretch]) =>
-      fresh(prefs, iso(), type, { minutes, min: min ?? null, stretch: stretch ?? null }),
-    )
-    const exam = tasks.find((t) => t.type === 'exam')
-    if (exam) tasks.find((t) => t.type === 'review')!.parent = exam.id
-    return { id: uid(), name, tasks }
-  }
   return {
-    version: 2,
+    version: 3,
     lists: [],
     hide: [],
     columns: [],
@@ -371,37 +417,31 @@ export function initial(): Data {
     papers: [],
     hidden: [],
     tasks: [],
-    topics: Object.entries(syllabus).map(([name, list]) => ({
+    topics: Object.entries({
+      Kinematics: 'Kinematics',
+      'Newtonian dynamics': "Newton's laws & statics",
+      'Work and energy': 'Work, energy & power',
+      'Momentum and center of mass': 'Momentum & collisions',
+      Rotation: 'Rotational dynamics',
+      Oscillations: 'Oscillations & SHM',
+      Gravitation: 'Gravitation & orbits',
+      Fluids: 'Fluids',
+      'Mathematical techniques': 'Dimensional analysis & data',
+    }).map(([key, name]) => ({
+      mastery: null,
+      priority: 'Unset',
+      status: 'Not started',
+      deadline: '',
+      notes: '',
       id: uid(),
       name,
-      subs: list.split('|').map(blankSub),
+      subs: (
+        syllabus[key] +
+        (key === 'Mathematical techniques' ? '|' + syllabus['Experimental techniques'] : '')
+      )
+        .split('|')
+        .map(blankSub),
     })),
-    templates: [
-      template(
-        'Winter break day',
-        ['hrk', 30],
-        ['learn', 15],
-        ['practice', 60, 15, 20],
-        ['errors', 20],
-        ['retry', 15, 5],
-      ),
-      template(
-        'School day',
-        ['general', 15],
-        ['mixed', 36, 8, 12],
-        ['errors', 10],
-        ['retry', 9, 3],
-      ),
-      template(
-        'Preply class day',
-        ['prep', 15],
-        ['session', 50],
-        ['practice', 45, 12, 15],
-        ['errors', 15],
-        ['retry', 15, 5],
-      ),
-      template('Mock examination day', ['exam', 75], ['review', 45]),
-      template('Review day', ['errors', 15], ['retry', 30, 10], ['general', 20]),
-    ],
+    templates: [],
   }
 }

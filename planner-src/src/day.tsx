@@ -1,11 +1,10 @@
-import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Layers, Flag, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, SlidersHorizontal, Flag, X } from 'lucide-react'
 import { fresh, stats, blankDay, type Task } from './model'
-import { month, add, fmt, duration, diff, full, span, time } from './dates'
+import { month, add, fmt, duration, diff, full, span } from './dates'
 import { change, useStore } from './store'
 import { useNav, Icon } from './ui'
 import { follow } from './tasks'
-import { deadlines } from './topics'
-import { Adaptive } from './sync'
+import { deadlines, TopicNotes } from './topics'
 import { Quick, Rows } from './lists'
 import { Notes } from './notes'
 export type DateProps = { date: string; pick: (v: string) => void }
@@ -14,10 +13,6 @@ export function AddButtons({ date }: { date: string }) {
     { open } = useNav()
   return (
     <div className="row wrap">
-      <button onClick={() => open({ kind: 'templates', date })}>
-        <Layers />
-        Templates
-      </button>
       <button
         className="primary"
         onClick={() => open({ kind: 'task', task: fresh(data.prefs, date) })}
@@ -154,10 +149,11 @@ export function Today({ date, pick }: DateProps) {
                 <button
                   className="bare accent"
                   key={sub.id}
-                  onClick={() => open({ kind: 'sub', sub, group })}
+                  onClick={() => open({ kind: 'group', topic: group })}
                 >
                   <Flag />
                   Due · {sub.name}
+                  <TopicNotes topic={group} />
                 </button>
               ))}
             {data.tasks
@@ -173,15 +169,13 @@ export function Today({ date, pick }: DateProps) {
                 .filter((b) => b.date === date)
                 .map((b) => (
                   <button className="bare start" key={b.id} onClick={() => edit(t)}>
-                    {time(b.time)} · {t.title} · {duration(b.minutes)}
+                    {t.title} · {duration(b.minutes)}
                   </button>
                 )),
             )}
             <Rows tasks={tasks} />
             <Quick date={date} key={date} />
-            {!tasks.length && (
-              <p className="hint">Type a task and press Enter, or pick a template.</p>
-            )}
+            {!tasks.length && <p className="hint">Type a task and press Enter.</p>}
           </div>
           {past.length > 0 && (
             <details>
@@ -204,7 +198,6 @@ export function Today({ date, pick }: DateProps) {
               )
             }
           />
-          <Adaptive date={date} />
         </section>
         <aside className="stack">
           <Mini date={date} pick={pick} />
@@ -228,7 +221,7 @@ export function Today({ date, pick }: DateProps) {
                   .map((t) => (
                     <div key={t.id}>
                       <button className="bare start" onClick={() => edit(t)}>
-                        {fmt(t.date)} {time(t.time)} · {t.title}
+                        {fmt(t.date)} · {t.title}
                       </button>
                       {data.prefs.tips &&
                         diff(today, t.date) <= 7 &&
@@ -264,7 +257,7 @@ export function Today({ date, pick }: DateProps) {
                 <button
                   className="bare start"
                   key={sub.id}
-                  onClick={() => open({ kind: 'sub', sub, group })}
+                  onClick={() => open({ kind: 'group', topic: group })}
                 >
                   {fmt(sub.deadline)} · {sub.name}
                 </button>

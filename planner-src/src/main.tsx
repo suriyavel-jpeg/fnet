@@ -1,20 +1,18 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Settings as Gear, Search, Undo2, Redo2 } from 'lucide-react'
-import { TaskList, Finder } from './lists'
-import { FieldManager } from './fields'
+import { Settings as Gear, Undo2, Redo2 } from 'lucide-react'
 import { iso } from './dates'
 import { start, useStore, undo, backup, redo } from './store'
-import { Nav, Sheet, Icon, type Panel, type Page } from './ui'
+import { Nav, Icon, type Panel, type Page } from './ui'
 import { Today } from './day'
 import { Calendar, Preply, CopyRange } from './calendar'
 import { TaskEditor, Papers } from './tasks'
 import { Mastery, GroupEditor, SubEditor } from './topics'
-import { Templates, TemplateEditor, TargetEditor, AssignDates } from './planning'
+import { TargetEditor, AssignDates } from './planning'
 import { Settings, ExamDate, Restore } from './settings'
 import './style.css'
 
-const pages: Page[] = ['Today', 'Calendar', 'Tasks', 'Mastery', 'Preply', 'Settings']
+const pages: Page[] = ['Today', 'Calendar', 'Mastery', 'Preply', 'Settings']
 const hash = (p: Page) => p.toLowerCase().replace(' ', '-')
 const current = () => pages.find((k) => hash(k) === location.hash.slice(1)) || 'Today'
 function Editor({ panel: p }: { panel: Panel }) {
@@ -25,20 +23,8 @@ function Editor({ panel: p }: { panel: Panel }) {
       return <TaskEditor {...p} />
     case 'dates':
       return <AssignDates {...p} />
-    case 'fields':
-      return <FieldManager scope={p.scope} />
-    case 'search':
-      return <Finder />
     case 'papers':
       return <Papers />
-    case 'templates':
-      return (
-        <Sheet title="Daily templates">
-          <Templates date={p.date} />
-        </Sheet>
-      )
-    case 'template':
-      return <TemplateEditor id={p.id} />
     case 'targets':
       return <TargetEditor date={p.date} />
     case 'group':
@@ -52,8 +38,10 @@ function Editor({ panel: p }: { panel: Panel }) {
   }
 }
 function App() {
-  const { data, fault, notice, pending, undoLabel, canRedo, sync } = useStore()
-  const [page, set] = useState<Page>(() => (location.hash ? current() : data.prefs.start)),
+  const { data, fault, notice, pending, undoLabel, canRedo } = useStore()
+  const [page, set] = useState<Page>(() =>
+      location.hash ? current() : data.prefs.start === 'Tasks' ? 'Today' : data.prefs.start,
+    ),
     [today, tick] = useState(iso()),
     [date, pick] = useState(today),
     [stack, panels] = useState<Panel[]>([])
@@ -80,15 +68,6 @@ function App() {
       window.scrollTo(0, 0)
     }
     const keys = (e: KeyboardEvent) => {
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        e.key.toLowerCase() === 'k' &&
-        !document.querySelector('dialog[open]')
-      ) {
-        e.preventDefault()
-        open({ kind: 'search' })
-        return
-      }
       if (
         (e.ctrlKey || e.metaKey) &&
         e.key.toLowerCase() === 'z' &&
@@ -153,17 +132,8 @@ function App() {
         </nav>
         <span className="grow" />
         <small className="storage">
-          {fault
-            ? 'Save failed'
-            : pending
-              ? 'Saving…'
-              : sync
-                ? 'Saved locally · Sync on'
-                : 'Saved locally'}
+          {fault ? 'Save failed' : pending ? 'Saving…' : 'Saved locally'}
         </small>
-        <Icon label="Search planner" onClick={() => open({ kind: 'search' })}>
-          <Search />
-        </Icon>
         <Icon label="Settings" onClick={() => go('Settings')}>
           <Gear />
         </Icon>
@@ -203,8 +173,6 @@ function App() {
               <Today date={date} pick={pick} />
             ) : page === 'Calendar' ? (
               <Calendar date={date} pick={pick} />
-            ) : page === 'Tasks' ? (
-              <TaskList />
             ) : page === 'Mastery' ? (
               <Mastery />
             ) : page === 'Preply' ? (
