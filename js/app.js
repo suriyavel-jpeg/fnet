@@ -45,7 +45,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.que
 
 route(); tele();
 
-document.querySelectorAll('.top a').forEach(a=>a.addEventListener('click', e=>{
+document.querySelectorAll('.top a[data-nav]').forEach(a=>a.addEventListener('click', e=>{
   if (e.metaKey||e.ctrlKey||e.shiftKey||e.altKey) return;
   if (a.hash==='#practice') practice.leave();
   if (a.hash===location.hash) {e.preventDefault();route();}
