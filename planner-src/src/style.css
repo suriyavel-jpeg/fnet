@@ -721,9 +721,6 @@ article .tiptap {
 .layout aside .bare.start {
   padding: 7px;
 }
-.dragitem {
-  cursor: grab;
-}
 .fc {
   --fc-border-color: var(--line2);
   --fc-page-bg-color: var(--card);

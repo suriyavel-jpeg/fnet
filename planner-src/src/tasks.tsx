@@ -209,7 +209,7 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
   }
   const save = () => {
     if (!t.title.trim()) return warn('Enter a title.')
-    if (!template && !t.date && t.event) return warn('Choose a date.')
+    if (!template && !t.date) return warn('Choose a date.')
     const final = {
       ...t,
       title: t.title.trim(),
@@ -280,14 +280,7 @@ export function TaskEditor({ task, template }: Extract<Panel, { kind: 'task' }>)
           />
         </div>
         <div className="fields">
-          {!template && (
-            <DateField
-              label="Date"
-              optional={!t.event}
-              value={t.date}
-              set={(date) => patch({ date, ...(!date ? { time: '' } : {}) })}
-            />
-          )}
+          {!template && <DateField label="Date" value={t.date} set={(date) => patch({ date })} />}
           <Num label="Minutes" value={minutes} set={setMinutes} required />
         </div>
         <Field label="Label">
