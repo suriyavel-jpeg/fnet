@@ -6,6 +6,19 @@ import Mathematics from '@tiptap/extension-mathematics'
 import { useEffect, useState } from 'react'
 import { Bold, Heading2, List, ListChecks, SquareSigma, Link2 } from 'lucide-react'
 import { Icon } from './ui'
+const extensions = [
+  StarterKit.configure({
+    link: {
+      openOnClick: false,
+      autolink: true,
+      defaultProtocol: 'https',
+      HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' },
+    },
+  }),
+  TaskList,
+  TaskItem.configure({ nested: true }),
+  Mathematics.configure({ katexOptions: { throwOnError: false, trust: false } }),
+]
 function doc(s: string) {
   if (s.startsWith('{"type":"doc"')) {
     try {
@@ -31,6 +44,10 @@ export function plain(s: string): string {
     return s
   }
 }
+export function NoteView({ value }: { value: string }) {
+  const ed = useEditor({ extensions, content: doc(value), editable: false }, [value])
+  return <EditorContent editor={ed} />
+}
 export function Notes({
   value,
   set,
@@ -43,19 +60,7 @@ export function Notes({
   const [mode, show] = useState(''),
     [input, fill] = useState('')
   const ed = useEditor({
-    extensions: [
-      StarterKit.configure({
-        link: {
-          openOnClick: false,
-          autolink: true,
-          defaultProtocol: 'https',
-          HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' },
-        },
-      }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      Mathematics.configure({ katexOptions: { throwOnError: false, trust: false } }),
-    ],
+    extensions,
     content: doc(value),
     editorProps: {
       attributes: { role: 'textbox', 'aria-label': label, 'aria-multiline': 'true' },
@@ -174,8 +179,4 @@ export function Notes({
       </div>
     </div>
   )
-}
-
-export function appendText(value: string, text: string) {
-  return JSON.stringify({ type: 'doc', content: [...doc(value).content, ...doc(text).content] })
 }

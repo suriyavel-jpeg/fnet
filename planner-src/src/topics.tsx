@@ -6,12 +6,6 @@ import { Sheet, Icon, DateField, Select, Order, reorder, useNav } from './ui'
 import { Notes, plain } from './notes'
 import { fmt } from './dates'
 
-export function deadlines(d: Data) {
-  return d.topics
-    .filter((g) => g.deadline)
-    .map((group) => ({ group, sub: group }))
-    .sort((a, b) => a.group.deadline.localeCompare(b.group.deadline))
-}
 export function TopicNotes({ topic: g }: { topic: Topic }) {
   return (
     <span className="preview">
@@ -222,7 +216,6 @@ export function Mastery() {
                       kind: 'task',
                       task: fresh(data.prefs, today, 'custom', {
                         title: 'Practice ' + g.name,
-                        topic: g.id,
                       }),
                     })
                   }

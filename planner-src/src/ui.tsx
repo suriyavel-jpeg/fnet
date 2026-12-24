@@ -27,24 +27,23 @@ import {
   type Sub,
   type Template,
   type Data,
+  type View,
 } from './model'
 import { iso, fmt } from './dates'
 export type Panel =
-  | { kind: 'copyRange'; tasks: Task[]; date: string }
+  | { kind: 'pdf'; date: string; view: View; label: string }
   | { kind: 'task'; task: Task; template?: string }
   | { kind: 'group'; topic?: Topic }
   | { kind: 'sub'; group: string; sub?: Sub }
   | { kind: 'dates'; item: Task | Template; move?: boolean; date: string }
-  | { kind: 'papers' }
-  | { kind: 'targets'; date: string }
   | { kind: 'restore'; data?: Data }
   | { kind: 'examDate' }
 
-export type Page = 'Today' | 'Calendar' | 'Mastery' | 'Preply' | 'Settings'
+export type Page = 'Calendar' | 'Mastery' | 'Settings'
 export const Nav = createContext({
   open: (_p: Panel) => {},
   close: () => {},
-  go: (_p: Page, _d?: string) => {},
+  go: (_p: Page) => {},
   today: iso(),
 })
 export const useNav = () => useContext(Nav)

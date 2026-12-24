@@ -613,12 +613,12 @@ article .tiptap {
   padding-left: 0;
   list-style: none;
 }
-.tiptap li[data-type='taskItem'] {
+.tiptap ul[data-type='taskList'] > li {
   display: flex;
   gap: 6px;
   align-items: baseline;
 }
-.tiptap li[data-type='taskItem'] > div {
+.tiptap ul[data-type='taskList'] > li > div {
   flex: 1;
 }
 .tiptap:focus {
@@ -1217,5 +1217,140 @@ dialog button:not(.icon):hover {
   }
   .subject .meta {
     margin-left: 4px;
+  }
+}
+.print {
+  display: none;
+}
+@media print {
+  html,
+  html[data-theme] {
+    color-scheme: light;
+  }
+  html:has(.print),
+  body:has(.print) {
+    background: #fff !important;
+    overflow: visible !important;
+    height: auto;
+    min-height: 0;
+  }
+  body:has(.print) > :not(.print) {
+    display: none !important;
+  }
+  .print {
+    --ink: #111;
+    --muted: #444;
+    --purple-t: #5b1d85;
+    display: block;
+    color: var(--ink);
+    font: 10pt/1.35 var(--ui);
+  }
+  .print :is(b, th, td, span, p, div, small, a, h3) {
+    overflow-wrap: anywhere;
+  }
+  .print h1 {
+    font-size: 20pt;
+    margin-bottom: 8pt;
+  }
+  .print h2 {
+    font-size: 15pt;
+    margin: 16pt 0 0;
+    break-after: avoid;
+  }
+  .print h3 {
+    font-size: 11pt;
+    margin: 11pt 0 5pt;
+    padding-bottom: 2pt;
+    border-bottom: 1px solid #999;
+    break-after: avoid;
+  }
+  .print p {
+    font-size: 10pt;
+    margin-bottom: 6pt;
+  }
+  .print table {
+    width: calc(100% - 1px);
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+  .print thead {
+    display: table-header-group;
+  }
+  .print :is(th, td) {
+    border: 1px solid #999;
+    padding: 4pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  .print th {
+    font-size: 9pt;
+  }
+  .print td {
+    height: 60pt;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .p-month tr {
+    break-inside: avoid;
+  }
+  .p-num {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 3pt;
+  }
+  .p-item {
+    border-left: 3px solid;
+    padding-left: 4pt;
+    margin-bottom: 5pt;
+    break-inside: avoid;
+  }
+  .print td .p-item {
+    font-size: 8.5pt;
+    line-height: 1.25;
+  }
+  .p-item small {
+    font-size: 0.88em;
+    line-height: 1.25;
+  }
+  .p-done b {
+    font-weight: normal;
+    color: #555;
+    text-decoration: line-through;
+  }
+  .p-box {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    margin-right: 4pt;
+    border: 1px solid #555;
+    border-radius: 2px;
+    font: 0.8em/1em sans-serif;
+    text-align: center;
+    vertical-align: -0.05em;
+  }
+  .p-detail {
+    margin-bottom: 9pt;
+  }
+  .p-detail > :is(.p-item, b):not(:last-child) {
+    break-after: avoid;
+  }
+  .print li {
+    break-inside: avoid;
+  }
+  .print .tiptap input[type='checkbox'] {
+    width: 11px;
+    height: 11px;
+    min-height: 11px;
+    margin: 0;
+  }
+  .p-detail > b {
+    display: block;
+  }
+  .p-more {
+    padding-left: 11pt;
+  }
+  .print .tiptap {
+    min-height: 0;
+    padding: 0;
   }
 }

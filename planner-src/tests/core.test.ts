@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, average, migrate, fresh } from '../src/model'
+import { dayItems, rangeDates } from '../src/agenda'
 import { iso, month, add, diff, span } from '../src/dates'
 test('calendar boundaries and leap years', () => {
   assert.equal(month('2026-12-31', 1), '2027-01-31')
@@ -53,4 +54,28 @@ test('old topic names update while custom names stay', () => {
   const v = migrate({ ...d, version: 2 })
   assert.equal(v.topics[4].name, 'Rotational dynamics')
   assert.equal(v.topics[0].name, 'My topic')
+})
+test('PDF ranges cover whole weeks and keep every entry', () => {
+  assert.equal(rangeDates('2027-02-10', 'Month', false).length, 28)
+  assert.equal(rangeDates('2026-08-31', 'Month', false).length, 42)
+  assert.equal(rangeDates('2026-12-24', 'Week', true)[0], '2026-12-20')
+  const d = initial(),
+    title = 'Long title '.repeat(40)
+  d.tasks = Array.from({ length: 12 }, (_, i) =>
+    fresh(d.prefs, '2027-02-09', 'custom', { title, done: i > 9, list: i ? '' : 'School' }),
+  )
+  d.tasks.push(
+    fresh(d.prefs, '', 'exam', {
+      title: 'Old exam',
+      due: '2027-02-09',
+      blocks: [{ id: 'b', date: '2027-02-09', time: '09:00', minutes: 45 }],
+    }),
+  )
+  d.topics[0].deadline = '2027-02-09'
+  const items = dayItems(d, '2027-02-09')
+  assert.equal(items.length, 16)
+  assert.equal(items.filter((x) => x.title === title).length, 12)
+  assert.equal(items.at(-1)!.task!.done, true)
+  assert.match(items[3].meta!, /45 min · Due Feb 9 · 25 questions/)
+  assert.equal(dayItems(d, '2027-02-09', 'School').filter((x) => x.task).length, 1)
 })

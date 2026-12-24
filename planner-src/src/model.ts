@@ -142,6 +142,7 @@ const schema = z.object({
     theme: z.enum(['Light', 'Dark', 'System']),
     sunday: z.boolean(),
     view: z.enum(['Day', 'Week', 'Month', 'Agenda']),
+    // Unused since the Today page was removed. Kept so existing plans and backups still open.
     start: z.enum(['Today', 'Calendar', 'Tasks']).default('Today'),
     tips: z.boolean(),
     links: z.array(z.object({ id: ID, name, url })),
@@ -351,27 +352,8 @@ export function average(rows: Sub[], key: 'mastery' = 'mastery') {
 }
 export function stats(d: Data, key: string) {
   const tasks = d.tasks.filter((t) => t.date === key),
-    day = d.days[key] || blankDay()
-  const normal = tasks.filter((t) => t.type !== 'retry')
-  const min = normal.reduce((n, t) => n + (t.type === 'exam' ? t.questions : (t.min ?? 0)), 0)
-  const stretch = normal.some((t) => t.stretch !== null)
-    ? normal.reduce((n, t) => n + (t.type === 'exam' ? t.questions : (t.stretch ?? t.min ?? 0)), 0)
-    : null
-  return {
-    tasks,
-    day,
-    mins:
-      tasks.reduce((n, t) => n + t.minutes, 0) +
-      d.tasks
-        .flatMap((t) => t.blocks)
-        .filter((b) => b.date === key)
-        .reduce((a, b) => a + b.minutes, 0),
-    done: tasks.filter((t) => t.done).length,
-    min: day.min ?? min,
-    stretch: day.stretch ?? stretch,
-    retry:
-      day.retry ?? tasks.filter((t) => t.type === 'retry').reduce((n, t) => n + (t.min ?? 0), 0),
-  }
+    blocks = d.tasks.flatMap((t) => t.blocks).filter((b) => b.date === key)
+  return { tasks, mins: [...tasks, ...blocks].reduce((n, x) => n + x.minutes, 0) }
 }
 const syllabus: Record<string, string> = {
   'Mathematical techniques':
@@ -401,7 +383,7 @@ export function initial(): Data {
     stretch: 12,
     retry: 3,
     theme: 'Dark',
-    start: 'Today',
+    start: 'Calendar',
     sunday: false,
     view: 'Week',
     tips: true,

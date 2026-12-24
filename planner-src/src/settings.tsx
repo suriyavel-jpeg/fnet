@@ -37,12 +37,6 @@ export function Settings() {
         <div className="stack">
           <section className="panel stack">
             <h2>Preferences</h2>
-            <Select
-              label="Start page"
-              value={p.start}
-              items={['Today', 'Calendar']}
-              set={(start) => update({ start: start as typeof p.start })}
-            />
             <DateField
               label="F=ma exam date"
               value={p.exam}
@@ -70,29 +64,15 @@ export function Settings() {
               value={p.theme}
               set={(v) => update({ theme: v as typeof p.theme })}
             />
-            <label className="row">
-              <input
-                type="checkbox"
-                checked={p.tips}
-                onChange={(e) => update({ tips: e.target.checked })}
-              />
-              Show optional suggestions
-            </label>
-            <small>Flag missing agendas and exam reviews within seven days.</small>
-            {data.hidden.length > 0 && (
-              <button onClick={() => change('Suggestions restored', (d) => (d.hidden = []))}>
-                Restore dismissed suggestions
-              </button>
-            )}
           </section>
-          <Defaults key={[p.minutes, p.retry, p.stretch, p.min].join(':')} />
+          <Defaults key={p.minutes} />
         </div>
         <div className="stack">
           <section className="panel stack">
             <h2>Backup & restore</h2>
             <p>
               Saved in this browser only. Export before switching browsers or clearing site data.
-              Keep backups private, including your tutoring notes.
+              Keep backups private, including your notes.
             </p>
             <button onClick={backup}>
               <Download />
@@ -123,31 +103,19 @@ function Defaults() {
   const {
     data: { prefs: p },
   } = useStore()
-  const [minutes, M] = useState<number | null>(p.minutes),
-    [min, N] = useState<number | null>(p.min),
-    [stretch, S] = useState(p.stretch),
-    [retry, R] = useState<number | null>(p.retry)
-  const invalid = stretch !== null && min !== null && min > stretch
+  const [minutes, M] = useState<number | null>(p.minutes)
   return (
     <form
       className="panel stack"
       onSubmit={(e) => {
         e.preventDefault()
-        change('Defaults saved', (d) => Object.assign(d.prefs, { minutes, min, stretch, retry }))
+        change('Default saved', (d) => Object.assign(d.prefs, { minutes }))
       }}
     >
-      <h2>Assignment defaults</h2>
-      <small>Used for new study assignments. Existing tasks keep their own targets.</small>
-      <div className="fields">
-        <Num label="Minutes" value={minutes} set={M} required />
-        <Num label="Reattempts" value={retry} set={R} required />
-      </div>
-      <div className="fields">
-        <Num label="Minimum problems" value={min} set={N} required />
-        <Num label="Stretch problems" value={stretch} set={S} />
-      </div>
-      {invalid && <p role="alert">Stretch must be at least the minimum.</p>}
-      <button disabled={invalid}>Save defaults</button>
+      <h2>New tasks</h2>
+      <small>Existing tasks keep their own length.</small>
+      <Num label="Default minutes" value={minutes} set={M} required />
+      <button>Save default</button>
     </form>
   )
 }
@@ -164,8 +132,8 @@ export function Restore({ data }: { data?: Data }) {
               data.topics.length +
               ' topic groups. '
             : 'This will restore the original settings and empty schedule. '}
-          Your entire current plan, including reflections, will be replaced. Export a copy first to
-          keep it.
+          Your entire current plan, including notes, will be replaced. Export a copy first to keep
+          it.
         </p>
         <button onClick={backup}>
           <Download />
@@ -178,7 +146,7 @@ export function Restore({ data }: { data?: Data }) {
             onClick={() => {
               replace(data || initial(), data ? 'Backup restored' : 'Planner reset')
               close()
-              go('Today')
+              go('Calendar')
             }}
           >
             {data ? 'Replace with backup' : 'Reset all data'}
