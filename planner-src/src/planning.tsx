@@ -1,51 +1,9 @@
 import { useState } from 'react'
-import { blankDay, stats, copies } from './model'
+import { stats, copies } from './model'
 import { duration, fmt, iso } from './dates'
 import { useStore, change } from './store'
-import { useNav, Sheet, DateField, Dates, Num, Save, type Panel } from './ui'
+import { useNav, Sheet, DateField, Dates, Save, type Panel } from './ui'
 import { move } from './tasks'
-export function TargetEditor({ date }: { date: string }) {
-  const { data } = useStore(),
-    { close } = useNav()
-  const { day } = stats(data, date),
-    [draft, set] = useState(day)
-  const base = stats({ ...data, days: {} }, date)
-  const invalid = (draft.stretch ?? base.stretch ?? Infinity) < (draft.min ?? base.min)
-  return (
-    <Sheet title={'Problem targets · ' + fmt(date)}>
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault()
-          change(
-            'Daily targets saved',
-            (d) => (d.days[date] = { ...draft, notes: d.days[date]?.notes || '' }),
-          )
-          close()
-        }}
-      >
-        <p>
-          Leave a field empty to use the assignment total. Exams count toward new problems.
-          Reattempts are separate.
-        </p>
-        {(['min', 'stretch', 'retry'] as const).map((k, i) => (
-          <Num
-            key={k}
-            label={['Minimum', 'Stretch', 'Reattempts'][i]}
-            value={draft[k]}
-            placeholder={String(base[k] ?? 'None')}
-            set={(v) => set({ ...draft, [k]: v })}
-          />
-        ))}
-        {invalid && <p role="alert">Stretch must be at least the minimum.</p>}
-        <button type="button" onClick={() => set(blankDay())}>
-          Use assignment totals
-        </button>
-        <Save disabled={invalid} />
-      </form>
-    </Sheet>
-  )
-}
 export function AssignDates({ item, date, move: reschedule }: Extract<Panel, { kind: 'dates' }>) {
   const { data } = useStore(),
     { close } = useNav()

@@ -4,13 +4,14 @@ import dayGrid from '@fullcalendar/daygrid'
 import listPlugin from '@fullcalendar/list'
 import interaction, { Draggable } from '@fullcalendar/interaction'
 import type { EventInput, EventApi } from '@fullcalendar/core'
-import { ChevronLeft, ChevronRight, Plus, Files, PanelLeft, CalendarClock } from 'lucide-react'
-import { fresh, copies, stats, blankDay, type Task, type View } from './model'
-import { iso, add, diff, month, fmt, full, span, duration } from './dates'
+import { ChevronLeft, ChevronRight, Plus, FileDown, PanelLeft, CalendarClock } from 'lucide-react'
+import { fresh, stats, blankDay, type Task, type View } from './model'
+import { iso, add, month, fmt, full, span, duration } from './dates'
 import { change, useStore } from './store'
-import { useNav, Icon, Sheet } from './ui'
-import { move, follow } from './tasks'
-import { deadlines, TopicNotes } from './topics'
+import { useNav, Icon } from './ui'
+import { move } from './tasks'
+import { deadlines } from './agenda'
+import { TopicNotes } from './topics'
 import { Mini, AddButtons, type DateProps } from './day'
 import { Quick, Rows } from './lists'
 import { Notes } from './notes'
@@ -142,9 +143,9 @@ export function Calendar({ date, pick }: DateProps) {
     <>
       <div className="pagehead">
         <h1 className="grow">Calendar</h1>
-        <button onClick={() => open({ kind: 'papers' })}>
-          <Files />
-          Exam papers
+        <button onClick={() => open({ kind: 'pdf', date, view, label: current })}>
+          <FileDown />
+          Export PDF
         </button>
         <AddButtons date={date} />
       </div>
@@ -178,11 +179,11 @@ export function Calendar({ date, pick }: DateProps) {
           <aside className="stack">
             <Mini date={date} pick={pick} />
             <select
-              aria-label="Filter list"
+              aria-label="Filter label"
               value={current}
               onChange={(e) => setList(e.target.value)}
             >
-              <option value="">All lists</option>
+              <option value="">All labels</option>
               {[...new Set(data.tasks.map((t) => t.list).filter(Boolean))].map((l) => (
                 <option key={l}>{l}</option>
               ))}
@@ -206,10 +207,6 @@ export function Calendar({ date, pick }: DateProps) {
                   </button>
                 ))}
             </div>
-            <button onClick={() => edit(fresh(data.prefs, date, 'exam'))}>+ Practice exam</button>
-            <button onClick={() => edit(fresh(data.prefs, date, 'session'))}>
-              + Preply session
-            </button>
           </aside>
         )}
         <section>
@@ -233,9 +230,7 @@ export function Calendar({ date, pick }: DateProps) {
                         <Plus />
                       </Icon>
                     </div>
-                    <small>
-                      {duration(a.mins)} · {a.min} problems
-                    </small>
+                    <small>{duration(a.mins)}</small>
                     {events
                       .filter((e) => String(e.start).startsWith(d))
                       .map((ev, i) => (
@@ -284,9 +279,7 @@ export function Calendar({ date, pick }: DateProps) {
                 return (
                   <>
                     {arg.text}
-                    <small className="load">
-                      {duration(a.mins)} · {a.min} Q{a.retry ? ' + ' + a.retry : ''}
-                    </small>
+                    <small className="load">{duration(a.mins)}</small>
                   </>
                 )
               }}
@@ -379,124 +372,7 @@ export function Calendar({ date, pick }: DateProps) {
               />
             </div>
           )}
-          <div className="row wrap bottomtools">
-            {[1, 7].map((n) => (
-              <button
-                key={n}
-                onClick={() => {
-                  const range = n === 1 ? [date] : week
-                  const subset = tasks.filter((t) => range.includes(t.date))
-                  if (!subset.length) return
-                  open({ kind: 'copyRange', tasks: subset, date: range[0] })
-                }}
-                disabled={!tasks.some((t) => (n === 1 ? [date] : week).includes(t.date))}
-              >
-                Copy {n === 1 ? 'day' : 'week'}
-              </button>
-            ))}
-          </div>
         </section>
-      </div>
-    </>
-  )
-}
-export function CopyRange({ tasks, date }: { tasks: Task[]; date: string }) {
-  const [to, set] = useState(add(date, 7)),
-    { close } = useNav()
-  return (
-    <Sheet title="Copy schedule">
-      <form
-        className="stack"
-        onSubmit={(e) => {
-          e.preventDefault()
-          change('Schedule copied', (d) => {
-            const group = copies(tasks, to)
-            group.forEach((x, i) => {
-              x.date = add(to, diff(date, tasks[i].date))
-              x.due = ''
-              x.syncKey = ''
-            })
-            d.tasks.push(...group)
-          })
-          close()
-        }}
-      >
-        <p>
-          Copy {tasks.length} tasks starting {fmt(date)}. Existing work stays in place. Deadlines
-          and extra blocks are excluded.
-        </p>
-        <input
-          type="date"
-          aria-label="Start copy on"
-          value={to}
-          onChange={(e) => set(e.target.value)}
-          required
-        />
-        <button className="primary">Add copies to my plan</button>
-      </form>
-    </Sheet>
-  )
-}
-export function Preply() {
-  const { data } = useStore(),
-    { open, today } = useNav()
-  const sessions = data.tasks
-    .filter((t) => t.type === 'session')
-    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
-  const upcoming = sessions.filter((x) => x.date >= today && !x.done)
-  return (
-    <>
-      <div className="pagehead">
-        <h1 className="grow">Preply</h1>
-        <button
-          className="primary"
-          onClick={() => open({ kind: 'task', task: fresh(data.prefs, today, 'session') })}
-        >
-          <Plus />
-          Plan session
-        </button>
-      </div>
-      <div className="stack">
-        {[upcoming, sessions.filter((t) => !upcoming.includes(t)).reverse()].map((group, i) => (
-          <section className="stack" key={i}>
-            <h2>{i ? 'Past & completed' : 'Upcoming sessions'}</h2>
-            {!group.length && (
-              <p>{i ? 'No past sessions.' : 'Schedule a session to start an agenda.'}</p>
-            )}
-            {group.map((t) => (
-              <article key={t.id} className="stack line">
-                <div className="row wrap">
-                  <div className="grow">
-                    <b>
-                      {t.title} {t.tutor}
-                    </b>
-                    <small>
-                      {t.date && full(t.date)} · {duration(t.minutes)}
-                    </small>
-                  </div>
-                  <button onClick={() => open({ kind: 'task', task: t })}>Edit session</button>
-                  <button onClick={() => open({ kind: 'task', task: follow(data.prefs, t) })}>
-                    + Follow-up
-                  </button>
-                </div>
-                <Notes
-                  value={t.notes}
-                  label="Agenda & reflection"
-                  set={(value) =>
-                    change(
-                      'Session notes edited',
-                      (d) => {
-                        d.tasks.find((x) => x.id === t.id)!.notes = value
-                      },
-                      true,
-                    )
-                  }
-                />
-                <Rows tasks={data.tasks.filter((x) => x.parent === t.id)} />
-              </article>
-            ))}
-          </section>
-        ))}
       </div>
     </>
   )
