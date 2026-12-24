@@ -4,7 +4,7 @@ import { change } from './store'
 import { fresh, type Task } from './model'
 import { TaskRow } from './tasks'
 import { fmt } from './dates'
-export function Quick({ date = '', list = '' }: { date?: string; list?: string }) {
+export function Quick({ date }: { date: string }) {
   const [text, set] = useState('')
   const lines = text
     .split('\n')
@@ -17,7 +17,7 @@ export function Quick({ date = '', list = '' }: { date?: string; list?: string }
         e.preventDefault()
         if (!lines.length) return
         change('Tasks added', (d) => {
-          for (const title of lines) d.tasks.push(fresh(d.prefs, date, 'custom', { title, list }))
+          for (const title of lines) d.tasks.push(fresh(d.prefs, date, 'custom', { title }))
         })
         set('')
       }}

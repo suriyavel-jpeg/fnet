@@ -2,14 +2,13 @@ import { useEffect, useState, useRef } from 'react'
 import FullCalendar from '@fullcalendar/react'
 import dayGrid from '@fullcalendar/daygrid'
 import listPlugin from '@fullcalendar/list'
-import interaction, { Draggable } from '@fullcalendar/interaction'
+import interaction from '@fullcalendar/interaction'
 import type { EventInput, EventApi } from '@fullcalendar/core'
-import { ChevronLeft, ChevronRight, Plus, FileDown, PanelLeft, CalendarClock } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, FileDown, PanelLeft } from 'lucide-react'
 import { fresh, stats, blankDay, type Task, type View } from './model'
 import { iso, add, month, fmt, full, span, duration } from './dates'
 import { change, useStore } from './store'
 import { useNav, Icon } from './ui'
-import { move } from './tasks'
 import { deadlines } from './agenda'
 import { TopicNotes } from './topics'
 import { Mini, AddButtons, type DateProps } from './day'
@@ -44,8 +43,7 @@ export function Calendar({ date, pick }: DateProps) {
     [sidebar, show] = useState(innerWidth > 850),
     [mobile, narrow] = useState(innerWidth < 760)
   const [current, setList] = useState('')
-  const ref = useRef<FullCalendar>(null),
-    side = useRef<HTMLDivElement>(null)
+  const ref = useRef<FullCalendar>(null)
   const week = span(date, data.prefs.sunday)
   const title =
     view === 'Month'
@@ -59,18 +57,6 @@ export function Calendar({ date, pick }: DateProps) {
     window.addEventListener('resize', handler)
     return () => window.removeEventListener('resize', handler)
   }, [])
-  useEffect(() => {
-    if (!side.current) return
-    const drag = new Draggable(side.current, {
-      itemSelector: '[data-task]',
-      eventData: (el) => ({
-        title: el.textContent,
-        create: false,
-        duration: { minutes: +el.dataset.minutes! || 30 },
-      }),
-    })
-    return () => drag.destroy()
-  }, [sidebar])
   useEffect(() => {
     const api = ref.current?.getApi()
     if (api) {
@@ -188,25 +174,6 @@ export function Calendar({ date, pick }: DateProps) {
                 <option key={l}>{l}</option>
               ))}
             </select>
-            <div ref={side}>
-              <h2>Unscheduled</h2>
-              <Quick list={current} />
-              <small>Drag to a date or open a task to schedule.</small>
-              {tasks
-                .filter((t) => !t.date && !t.done)
-                .map((t) => (
-                  <button
-                    key={t.id}
-                    className="bare start dragitem"
-                    data-task={t.id}
-                    data-minutes={t.minutes}
-                    onClick={() => edit(t)}
-                  >
-                    <CalendarClock />
-                    {t.title}
-                  </button>
-                ))}
-            </div>
           </aside>
         )}
         <section>
@@ -267,7 +234,6 @@ export function Calendar({ date, pick }: DateProps) {
               dayMaxEvents={view === 'Month' ? 3 : false}
               eventDurationEditable={false}
               editable
-              droppable
               navLinks
               fixedWeekCount={false}
               events={events}
@@ -307,14 +273,6 @@ export function Calendar({ date, pick }: DateProps) {
               }}
               eventDrop={(i) => relocate(i.event)}
               eventResize={(i) => relocate(i.event)}
-              drop={(i) => {
-                const id = i.draggedEl.dataset.task
-                if (id)
-                  change('Scheduled', (d) => {
-                    move(d, id, iso(i.date))
-                    d.tasks.find((x) => x.id === id)!.time = i.allDay ? '' : hm(i.date)
-                  })
-              }}
             />
           )}
           {view === 'Day' && (

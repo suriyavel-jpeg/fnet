@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { Download, Undo2 } from 'lucide-react'
 import { migrate, initial, type Data, type View } from './model'
 import { backup, change, useStore, replace, undo } from './store'
+import { Rows } from './lists'
 import { useNav, Sheet, Field, Select, DateField, Num, Save } from './ui'
 export function Settings() {
   const { data, undoLabel } = useStore(),
     { open } = useNav(),
     p = data.prefs
   const [error, warn] = useState('')
+  const undated = data.tasks.filter((t) => !t.date)
   function update(values: Partial<Data['prefs']>) {
     change('Preferences saved', (d) => Object.assign(d.prefs, values), true)
   }
@@ -66,6 +68,13 @@ export function Settings() {
             />
           </section>
           <Defaults key={p.minutes} />
+          {undated.length > 0 && (
+            <section className="panel stack">
+              <h2>Tasks without a date</h2>
+              <small>Open a task and pick a date to put it on the calendar.</small>
+              <Rows tasks={undated} />
+            </section>
+          )}
         </div>
         <div className="stack">
           <section className="panel stack">
